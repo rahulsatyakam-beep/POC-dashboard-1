@@ -1,0 +1,3430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>e6data POC Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #0a0e14;
+            --bg-secondary: #121820;
+            --bg-tertiary: #1a222d;
+            --bg-card: #161d27;
+            --border-color: #2a3544;
+            --text-primary: #f0f4f8;
+            --text-secondary: #8b98a8;
+            --text-muted: #5a6878;
+            --accent-cyan: #00d4ff;
+            --accent-cyan-dim: rgba(0, 212, 255, 0.15);
+            --accent-green: #00e676;
+            --accent-green-dim: rgba(0, 230, 118, 0.15);
+            --accent-orange: #ff9100;
+            --accent-orange-dim: rgba(255, 145, 0, 0.15);
+            --accent-red: #ff5252;
+            --accent-red-dim: rgba(255, 82, 82, 0.15);
+            --accent-purple: #b388ff;
+            --accent-purple-dim: rgba(179, 136, 255, 0.15);
+            --gradient-glow: linear-gradient(135deg, rgba(0, 212, 255, 0.1) 0%, rgba(179, 136, 255, 0.05) 100%);
+        }
+
+        body {
+            font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            line-height: 1.5;
+        }
+
+        /* Header Strip */
+        .header-strip {
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border-color);
+            padding: 0;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 32px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo-mark {
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, var(--accent-cyan) 0%, var(--accent-purple) 100%);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'IBM Plex Mono', monospace;
+            font-weight: 700;
+            font-size: 14px;
+            color: var(--bg-primary);
+        }
+
+        .logo-text {
+            font-weight: 600;
+            font-size: 18px;
+            color: var(--text-primary);
+        }
+
+        .logo-text span {
+            color: var(--accent-cyan);
+        }
+
+        .poc-info {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding-left: 24px;
+            border-left: 1px solid var(--border-color);
+        }
+
+        .poc-name {
+            font-size: 15px;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        .poc-env {
+            font-size: 12px;
+            font-family: 'IBM Plex Mono', monospace;
+            color: var(--text-muted);
+            background: var(--bg-tertiary);
+            padding: 4px 10px;
+            border-radius: 4px;
+        }
+
+        .deployment-mode {
+            font-size: 11px;
+            font-family: 'IBM Plex Mono', monospace;
+            font-weight: 500;
+            color: var(--accent-purple);
+            background: var(--accent-purple-dim);
+            padding: 4px 10px;
+            border-radius: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stage-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            background: var(--accent-cyan-dim);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--accent-cyan);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stage-badge::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            background: var(--accent-cyan);
+            border-radius: 50%;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .last-updated {
+            font-size: 12px;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .last-updated svg {
+            width: 14px;
+            height: 14px;
+            opacity: 0.6;
+        }
+
+        .customer-select {
+            position: relative;
+        }
+
+        .customer-select select {
+            appearance: none;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 10px 40px 10px 14px;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-primary);
+            cursor: pointer;
+            min-width: 180px;
+            transition: all 0.2s ease;
+        }
+
+        .customer-select select:hover {
+            border-color: var(--accent-cyan);
+        }
+
+        .customer-select select:focus {
+            outline: none;
+            border-color: var(--accent-cyan);
+            box-shadow: 0 0 0 3px var(--accent-cyan-dim);
+        }
+
+        .customer-select::after {
+            content: '';
+            position: absolute;
+            right: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 0;
+            height: 0;
+            border-left: 5px solid transparent;
+            border-right: 5px solid transparent;
+            border-top: 5px solid var(--text-secondary);
+            pointer-events: none;
+        }
+
+        /* Filters Bar */
+        .filters-bar {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 12px 32px;
+            background: var(--bg-tertiary);
+            overflow-x: auto;
+        }
+
+        .filter-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .filter-label {
+            font-size: 11px;
+            font-weight: 500;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .filter-select {
+            appearance: none;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 8px 30px 8px 12px;
+            font-family: inherit;
+            font-size: 12px;
+            color: var(--text-primary);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='%238b98a8' d='M5 6L0 0h10z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 10px center;
+        }
+
+        .filter-select:hover {
+            border-color: var(--text-secondary);
+        }
+
+        .filter-select:focus {
+            outline: none;
+            border-color: var(--accent-cyan);
+        }
+
+        .filter-static {
+            display: inline-flex;
+            align-items: center;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 8px 12px;
+            font-size: 12px;
+            color: var(--text-primary);
+        }
+
+        .filter-divider {
+            width: 1px;
+            height: 24px;
+            background: var(--border-color);
+            flex-shrink: 0;
+        }
+
+        /* Navigation */
+        .nav-container {
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .nav-tabs {
+            display: flex;
+            padding: 0 32px;
+            gap: 0;
+            overflow-x: auto;
+        }
+
+        .nav-tab {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 16px 24px;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            text-decoration: none;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+            position: relative;
+        }
+
+        .nav-tab:hover {
+            color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .nav-tab.active {
+            color: var(--accent-cyan);
+            border-bottom-color: var(--accent-cyan);
+        }
+
+        .nav-tab svg {
+            width: 16px;
+            height: 16px;
+            opacity: 0.7;
+        }
+
+        .nav-tab.active svg {
+            opacity: 1;
+        }
+
+        .nav-tab-badge {
+            font-size: 10px;
+            font-weight: 600;
+            padding: 2px 6px;
+            background: var(--accent-orange-dim);
+            color: var(--accent-orange);
+            border-radius: 10px;
+        }
+
+        /* Main Content Area */
+        .main-content {
+            padding: 32px;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        /* Page Title */
+        .page-header {
+            margin-bottom: 32px;
+        }
+
+        .page-title {
+            font-size: 24px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+        }
+
+        .page-subtitle {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        /* Placeholder Content */
+        .placeholder-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 400px;
+            background: var(--gradient-glow);
+            border: 1px dashed var(--border-color);
+            border-radius: 16px;
+            padding: 48px;
+            text-align: center;
+        }
+
+        .placeholder-icon {
+            width: 80px;
+            height: 80px;
+            background: var(--bg-tertiary);
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 24px;
+        }
+
+        .placeholder-icon svg {
+            width: 40px;
+            height: 40px;
+            color: var(--accent-cyan);
+            opacity: 0.6;
+        }
+
+        .placeholder-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+        }
+
+        .placeholder-text {
+            font-size: 14px;
+            color: var(--text-secondary);
+            max-width: 400px;
+        }
+
+        /* Run Info Cards */
+        .run-info-strip {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 32px;
+            flex-wrap: wrap;
+        }
+
+        .run-info-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 14px 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .run-info-icon {
+            width: 36px;
+            height: 36px;
+            background: var(--accent-cyan-dim);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .run-info-icon svg {
+            width: 18px;
+            height: 18px;
+            color: var(--accent-cyan);
+        }
+
+        .run-info-icon.green {
+            background: var(--accent-green-dim);
+        }
+
+        .run-info-icon.green svg {
+            color: var(--accent-green);
+        }
+
+        .run-info-icon.orange {
+            background: var(--accent-orange-dim);
+        }
+
+        .run-info-icon.orange svg {
+            color: var(--accent-orange);
+        }
+
+        .run-info-content {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .run-info-label {
+            font-size: 11px;
+            font-weight: 500;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .run-info-value {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        /* Scrollbar Styling */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-primary);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--text-muted);
+        }
+
+        /* KPI Section */
+        .kpi-section {
+            margin-bottom: 40px;
+        }
+
+        .section-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .section-title::before {
+            content: '';
+            width: 3px;
+            height: 18px;
+            background: var(--accent-cyan);
+            border-radius: 2px;
+        }
+
+        /* KPI Grid */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+        }
+
+        .kpi-tile {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 20px;
+            transition: all 0.2s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .kpi-tile::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: var(--border-color);
+            transition: all 0.2s ease;
+        }
+
+        .kpi-tile:hover {
+            border-color: var(--text-muted);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+        }
+
+        .kpi-tile:hover::before {
+            background: var(--accent-cyan);
+        }
+
+        .kpi-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+
+        .kpi-label {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+
+        .kpi-badge {
+            font-size: 10px;
+            font-weight: 600;
+            padding: 4px 8px;
+            border-radius: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .kpi-badge.success {
+            background: var(--accent-green-dim);
+            color: var(--accent-green);
+        }
+
+        .kpi-badge.warning {
+            background: var(--accent-orange-dim);
+            color: var(--accent-orange);
+        }
+
+        .kpi-badge.error {
+            background: var(--accent-red-dim);
+            color: var(--accent-red);
+        }
+
+        .kpi-badge.info {
+            background: var(--accent-cyan-dim);
+            color: var(--accent-cyan);
+        }
+
+        .kpi-badge.neutral {
+            background: var(--bg-tertiary);
+            color: var(--text-secondary);
+        }
+
+        .kpi-value {
+            font-size: 36px;
+            font-weight: 700;
+            line-height: 1;
+            margin-bottom: 8px;
+            font-family: 'IBM Plex Mono', monospace;
+        }
+
+        .kpi-value.success {
+            color: var(--accent-green);
+        }
+
+        .kpi-value.warning {
+            color: var(--accent-orange);
+        }
+
+        .kpi-value.error {
+            color: var(--accent-red);
+        }
+
+        .kpi-value.neutral {
+            color: var(--text-secondary);
+        }
+
+        .kpi-detail {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+        }
+
+        .kpi-bar {
+            height: 4px;
+            background: var(--bg-tertiary);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .kpi-bar-fill {
+            height: 100%;
+            border-radius: 2px;
+            transition: width 0.6s ease;
+        }
+
+        .kpi-bar-fill.success {
+            background: var(--accent-green);
+        }
+
+        .kpi-bar-fill.warning {
+            background: var(--accent-orange);
+        }
+
+        .kpi-bar-fill.error {
+            background: var(--accent-red);
+        }
+
+        .kpi-bar-fill.neutral {
+            background: var(--text-muted);
+        }
+
+        /* Comparison KPI Tiles */
+        .kpi-tile.comparison .kpi-comparison {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .comparison-item {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .comparison-label {
+            font-size: 11px;
+            font-weight: 500;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .comparison-value {
+            font-size: 20px;
+            font-weight: 600;
+            font-family: 'IBM Plex Mono', monospace;
+            color: var(--text-secondary);
+        }
+
+        .comparison-value.highlight {
+            color: var(--accent-cyan);
+        }
+
+        .comparison-arrow {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .comparison-arrow.success {
+            background: var(--accent-green-dim);
+            color: var(--accent-green);
+        }
+
+        .comparison-arrow svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        .kpi-speedup {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .kpi-speedup.success {
+            color: var(--accent-green);
+        }
+
+        .kpi-speedup svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        /* Cost KPI Tile */
+        .kpi-tile.cost {
+            grid-column: span 1;
+        }
+
+        .cost-comparison {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 16px;
+        }
+
+        .cost-item {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            padding: 12px;
+            border-radius: 8px;
+            background: var(--bg-tertiary);
+        }
+
+        .cost-item.baseline {
+            border-left: 3px solid var(--text-muted);
+        }
+
+        .cost-item.e6data {
+            border-left: 3px solid var(--accent-cyan);
+        }
+
+        .cost-label {
+            font-size: 11px;
+            font-weight: 500;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .cost-value {
+            font-size: 22px;
+            font-weight: 700;
+            font-family: 'IBM Plex Mono', monospace;
+            color: var(--text-secondary);
+        }
+
+        .cost-value.highlight {
+            color: var(--accent-cyan);
+        }
+
+        .cost-period {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .cost-savings {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px;
+            background: var(--accent-green-dim);
+            border-radius: 8px;
+            border: 1px solid rgba(0, 230, 118, 0.2);
+        }
+
+        .savings-badge {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--accent-green);
+        }
+
+        .savings-badge svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        .savings-amount {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--accent-green);
+            font-family: 'IBM Plex Mono', monospace;
+        }
+
+        /* Table Section */
+        .table-section {
+            margin-top: 40px;
+        }
+
+        .section-header {
+            margin-bottom: 20px;
+        }
+
+        .section-subtitle {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        .table-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 24px;
+        }
+
+        .table-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 24px;
+        }
+
+        .table-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 16px;
+        }
+
+        .table-subtitle {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: -12px;
+            margin-bottom: 16px;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .data-table th {
+            text-align: left;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--border-color);
+            background: var(--bg-tertiary);
+        }
+
+        .data-table th:first-child {
+            border-radius: 6px 0 0 6px;
+        }
+
+        .data-table th:last-child {
+            border-radius: 0 6px 6px 0;
+        }
+
+        .data-table td {
+            padding: 12px;
+            font-size: 13px;
+            color: var(--text-primary);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .data-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .data-table td.number {
+            font-family: 'IBM Plex Mono', monospace;
+            font-weight: 500;
+            text-align: right;
+        }
+
+        .data-table td.muted {
+            color: var(--text-muted);
+        }
+
+        .data-table td.success {
+            color: var(--accent-green);
+        }
+
+        .data-table td.warning {
+            color: var(--accent-orange);
+        }
+
+        .data-table td.error {
+            color: var(--accent-red);
+        }
+
+        .data-table td.highlight {
+            color: var(--accent-cyan);
+            font-weight: 600;
+        }
+
+        .data-table tr.success-row td:first-child {
+            border-left: 3px solid var(--accent-green);
+        }
+
+        .data-table tr.warning-row td:first-child {
+            border-left: 3px solid var(--accent-orange);
+        }
+
+        .data-table tr.error-row td:first-child {
+            border-left: 3px solid var(--accent-red);
+        }
+
+        .data-table tr.info-row td:first-child {
+            border-left: 3px solid var(--accent-cyan);
+        }
+
+        .data-table tr.highlight-row td:first-child {
+            border-left: 3px solid var(--accent-cyan);
+        }
+
+        .data-table tr.highlight-row {
+            background: rgba(0, 212, 255, 0.05);
+        }
+
+        /* Status Dot */
+        .status-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+
+        .status-dot.success {
+            background: var(--accent-green);
+        }
+
+        .status-dot.warning {
+            background: var(--accent-orange);
+        }
+
+        .status-dot.error {
+            background: var(--accent-red);
+        }
+
+        .status-dot.info {
+            background: var(--accent-cyan);
+        }
+
+        /* Status Badge */
+        .status-badge {
+            font-size: 10px;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .status-badge.success {
+            background: var(--accent-green-dim);
+            color: var(--accent-green);
+        }
+
+        .status-badge.warning {
+            background: var(--accent-orange-dim);
+            color: var(--accent-orange);
+        }
+
+        .status-badge.error {
+            background: var(--accent-red-dim);
+            color: var(--accent-red);
+        }
+
+        .status-badge.info {
+            background: var(--accent-cyan-dim);
+            color: var(--accent-cyan);
+        }
+
+        /* Execution Summary Section */
+        .execution-summary-section,
+        .concurrency-summary-section {
+            margin-top: 32px;
+            padding: 24px;
+            background: var(--bg-card);
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+        }
+
+        .exec-summary-filters,
+        .qps-filter-row {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-bottom: 24px;
+            padding: 16px;
+            background: var(--bg-tertiary);
+            border-radius: 8px;
+        }
+
+        .qps-filter-row {
+            align-items: center;
+        }
+
+        .qps-info {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-left: auto;
+            font-size: 13px;
+        }
+
+        .qps-label {
+            color: var(--text-muted);
+        }
+
+        .qps-value {
+            color: var(--accent-cyan);
+            font-weight: 500;
+        }
+
+        /* Execution Summary Tiles */
+        .exec-summary-tiles {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .exec-tile {
+            background: var(--bg-tertiary);
+            border-radius: 10px;
+            padding: 20px;
+            border: 1px solid var(--border-color);
+        }
+
+        .exec-tile.success {
+            border-left: 3px solid var(--accent-green);
+        }
+
+        .exec-tile.error {
+            border-left: 3px solid var(--accent-red);
+        }
+
+        .exec-tile.perf {
+            grid-column: span 1;
+            border-left: 3px solid var(--accent-cyan);
+        }
+
+        .exec-tile-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .exec-tile-label {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .exec-tile-badge {
+            font-size: 10px;
+            padding: 3px 8px;
+            background: var(--accent-cyan-dim);
+            color: var(--accent-cyan);
+            border-radius: 4px;
+        }
+
+        .exec-tile-value {
+            font-size: 32px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+        }
+
+        .exec-tile.success .exec-tile-value {
+            color: var(--accent-green);
+        }
+
+        .exec-tile.error .exec-tile-value {
+            color: var(--accent-red);
+        }
+
+        .exec-tile-detail {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        /* Perf Grid in Tile */
+        .perf-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .perf-item {
+            display: grid;
+            grid-template-columns: 35px 50px 50px 45px;
+            gap: 8px;
+            align-items: center;
+            font-size: 12px;
+        }
+
+        .perf-label {
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        .perf-e6 {
+            color: var(--accent-cyan);
+            font-family: 'IBM Plex Mono', monospace;
+        }
+
+        .perf-baseline {
+            color: var(--text-muted);
+            font-family: 'IBM Plex Mono', monospace;
+        }
+
+        .perf-speedup {
+            color: var(--accent-green);
+            font-weight: 500;
+        }
+
+        /* Component Failure Section */
+        .component-failure-section {
+            margin-top: 24px;
+        }
+
+        .subsection-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 16px;
+        }
+
+        .component-table {
+            width: 100%;
+        }
+
+        .component-name {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .component-icon {
+            width: 24px;
+            height: 24px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .component-icon.planner {
+            background: var(--accent-purple-dim);
+            border: 1px solid rgba(179, 136, 255, 0.3);
+        }
+
+        .component-icon.planner::before {
+            content: 'P';
+            color: var(--accent-purple);
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .component-icon.executor {
+            background: var(--accent-cyan-dim);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+        }
+
+        .component-icon.executor::before {
+            content: 'E';
+            color: var(--accent-cyan);
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .error-buckets {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .error-tag {
+            font-size: 11px;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-weight: 500;
+        }
+
+        .error-tag.syntax {
+            background: rgba(255, 145, 0, 0.15);
+            color: var(--accent-orange);
+        }
+
+        .error-tag.timeout {
+            background: rgba(255, 82, 82, 0.15);
+            color: var(--accent-red);
+        }
+
+        .error-tag.memory {
+            background: rgba(179, 136, 255, 0.15);
+            color: var(--accent-purple);
+        }
+
+        .error-tag.data {
+            background: rgba(0, 212, 255, 0.15);
+            color: var(--accent-cyan);
+        }
+
+        /* Concurrency Tiles */
+        .concurrency-tiles {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 16px;
+        }
+
+        .conc-tile {
+            background: var(--bg-tertiary);
+            border-radius: 10px;
+            padding: 20px;
+            border: 1px solid var(--border-color);
+            text-align: center;
+        }
+
+        .conc-tile.success {
+            border-top: 3px solid var(--accent-green);
+        }
+
+        .conc-tile.warning {
+            border-top: 3px solid var(--accent-orange);
+        }
+
+        .conc-tile-label {
+            font-size: 11px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+
+        .conc-tile-value {
+            font-size: 28px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+        }
+
+        .conc-tile.success .conc-tile-value {
+            color: var(--accent-green);
+        }
+
+        .conc-tile.warning .conc-tile-value {
+            color: var(--accent-orange);
+        }
+
+        .conc-tile-detail {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        /* Sequential Execution Summary Section */
+        .seq-performance-section {
+            margin-top: 32px;
+            padding: 24px;
+            background: var(--bg-card);
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+        }
+
+        .seq-perf-tiles {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .seq-tile {
+            background: var(--bg-tertiary);
+            border-radius: 10px;
+            padding: 20px;
+            border: 1px solid var(--border-color);
+        }
+
+        .seq-tile.success {
+            border-left: 3px solid var(--accent-green);
+        }
+
+        .seq-tile.error {
+            border-left: 3px solid var(--accent-red);
+        }
+
+        .seq-tile.perf {
+            border-left: 3px solid var(--accent-cyan);
+        }
+
+        .seq-tile-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .seq-tile-label {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .seq-tile-badge {
+            font-size: 10px;
+            padding: 3px 8px;
+            background: var(--accent-cyan-dim);
+            color: var(--accent-cyan);
+            border-radius: 4px;
+        }
+
+        .seq-tile-value {
+            font-size: 32px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+        }
+
+        .seq-tile.success .seq-tile-value {
+            color: var(--accent-green);
+        }
+
+        .seq-tile.error .seq-tile-value {
+            color: var(--accent-red);
+        }
+
+        .seq-tile-detail {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .seq-perf-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .seq-perf-row {
+            display: grid;
+            grid-template-columns: 35px 55px 55px 50px;
+            gap: 8px;
+            align-items: center;
+            font-size: 12px;
+        }
+
+        .seq-perf-row.header {
+            font-size: 10px;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+
+        .seq-perf-label {
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        .seq-perf-e6 {
+            color: var(--accent-cyan);
+            font-family: 'IBM Plex Mono', monospace;
+        }
+
+        .seq-perf-baseline {
+            color: var(--text-muted);
+            font-family: 'IBM Plex Mono', monospace;
+        }
+
+        .seq-perf-speedup {
+            color: var(--accent-green);
+            font-weight: 500;
+        }
+
+        .seq-failure-section {
+            margin-top: 24px;
+        }
+
+        .seq-component-name {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .seq-component-icon {
+            width: 24px;
+            height: 24px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .seq-component-icon.planner {
+            background: var(--accent-purple-dim);
+            border: 1px solid rgba(179, 136, 255, 0.3);
+        }
+
+        .seq-component-icon.planner::before {
+            content: 'P';
+            color: var(--accent-purple);
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .seq-component-icon.executor {
+            background: var(--accent-cyan-dim);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+        }
+
+        .seq-component-icon.executor::before {
+            content: 'E';
+            color: var(--accent-cyan);
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .seq-error-buckets {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .seq-error-tag {
+            font-size: 11px;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-weight: 500;
+        }
+
+        .seq-error-tag.syntax {
+            background: rgba(255, 145, 0, 0.15);
+            color: var(--accent-orange);
+        }
+
+        .seq-error-tag.timeout {
+            background: rgba(255, 82, 82, 0.15);
+            color: var(--accent-red);
+        }
+
+        .seq-error-tag.memory {
+            background: rgba(179, 136, 255, 0.15);
+            color: var(--accent-purple);
+        }
+
+        .seq-error-tag.data {
+            background: rgba(0, 212, 255, 0.15);
+            color: var(--accent-cyan);
+        }
+
+        /* Expandable Error Bucketing Styles */
+        .seq-error-cell {
+            position: relative;
+        }
+
+        .error-expand-trigger {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            padding: 6px 12px;
+            background: var(--bg-tertiary);
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+            transition: all 0.2s ease;
+        }
+
+        .error-expand-trigger:hover {
+            background: var(--bg-secondary);
+            border-color: var(--accent-cyan);
+        }
+
+        .error-summary {
+            font-size: 12px;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .expand-icon {
+            width: 16px;
+            height: 16px;
+            color: var(--text-muted);
+            transition: transform 0.2s ease;
+        }
+
+        .error-expand-trigger.expanded .expand-icon {
+            transform: rotate(180deg);
+        }
+
+        .error-details-panel {
+            display: none;
+            margin-top: 12px;
+            padding: 12px;
+            background: var(--bg-tertiary);
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        .error-details-panel.show {
+            display: block;
+            animation: slideDown 0.2s ease;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-8px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .error-detail-item {
+            display: grid;
+            grid-template-columns: 140px 50px 1fr;
+            gap: 12px;
+            align-items: start;
+            padding: 10px 0;
+        }
+
+        .error-detail-item + .error-detail-item {
+            border-top: 1px solid var(--border-color);
+        }
+
+        .error-count {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-primary);
+            font-family: 'IBM Plex Mono', monospace;
+            text-align: center;
+            background: var(--bg-secondary);
+            padding: 4px 8px;
+            border-radius: 4px;
+        }
+
+        .error-desc {
+            font-size: 12px;
+            color: var(--text-muted);
+            line-height: 1.4;
+        }
+
+        /* Concurrent Execution Summary Section */
+        .conc-performance-section {
+            margin-top: 32px;
+            padding: 24px;
+            background: var(--bg-card);
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+        }
+
+        .conc-qps-filter {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 24px;
+            padding: 16px;
+            background: var(--bg-tertiary);
+            border-radius: 8px;
+        }
+
+        .qps-info-badge {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-left: auto;
+            padding: 8px 16px;
+            background: var(--accent-cyan-dim);
+            border-radius: 6px;
+            border: 1px solid rgba(0, 212, 255, 0.3);
+        }
+
+        .qps-info-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .qps-info-value {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--accent-cyan);
+        }
+
+        .conc-perf-tiles {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .conc-perf-tile {
+            background: var(--bg-tertiary);
+            border-radius: 10px;
+            padding: 20px;
+            border: 1px solid var(--border-color);
+        }
+
+        .conc-perf-tile.success {
+            border-left: 3px solid var(--accent-green);
+        }
+
+        .conc-perf-tile.error {
+            border-left: 3px solid var(--accent-red);
+        }
+
+        .conc-perf-tile.perf {
+            border-left: 3px solid var(--accent-orange);
+        }
+
+        .conc-perf-tile-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .conc-perf-tile-label {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .conc-perf-tile-badge {
+            font-size: 10px;
+            padding: 3px 8px;
+            background: var(--accent-orange-dim);
+            color: var(--accent-orange);
+            border-radius: 4px;
+        }
+
+        .conc-perf-tile-value {
+            font-size: 32px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+        }
+
+        .conc-perf-tile.success .conc-perf-tile-value {
+            color: var(--accent-green);
+        }
+
+        .conc-perf-tile.error .conc-perf-tile-value {
+            color: var(--accent-red);
+        }
+
+        .conc-perf-tile-detail {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .conc-perf-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .conc-perf-row {
+            display: grid;
+            grid-template-columns: 35px 55px 55px 50px;
+            gap: 8px;
+            align-items: center;
+            font-size: 12px;
+        }
+
+        .conc-perf-row.header {
+            font-size: 10px;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+
+        .conc-perf-label {
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        .conc-perf-e6 {
+            color: var(--accent-cyan);
+            font-family: 'IBM Plex Mono', monospace;
+        }
+
+        .conc-perf-baseline {
+            color: var(--text-muted);
+            font-family: 'IBM Plex Mono', monospace;
+        }
+
+        .conc-perf-speedup {
+            color: var(--accent-green);
+            font-weight: 500;
+        }
+
+        .conc-failure-section {
+            margin-top: 24px;
+        }
+
+        .conc-component-name {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .conc-component-icon {
+            width: 24px;
+            height: 24px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .conc-component-icon.planner {
+            background: var(--accent-purple-dim);
+            border: 1px solid rgba(179, 136, 255, 0.3);
+        }
+
+        .conc-component-icon.planner::before {
+            content: 'P';
+            color: var(--accent-purple);
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .conc-component-icon.executor {
+            background: var(--accent-orange-dim);
+            border: 1px solid rgba(255, 145, 0, 0.3);
+        }
+
+        .conc-component-icon.executor::before {
+            content: 'E';
+            color: var(--accent-orange);
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        /* Soak Execution Summary Section */
+        .soak-performance-section {
+            margin-top: 32px;
+            padding: 24px;
+            background: var(--bg-card);
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+        }
+
+        .soak-duration-filter {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 24px;
+            padding: 16px;
+            background: var(--bg-tertiary);
+            border-radius: 8px;
+        }
+
+        .soak-info-badge {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-left: auto;
+            padding: 8px 16px;
+            background: var(--accent-green-dim);
+            border-radius: 6px;
+            border: 1px solid rgba(0, 230, 118, 0.3);
+        }
+
+        .soak-info-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .soak-info-value {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--accent-green);
+        }
+
+        .soak-perf-tiles {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .soak-perf-tile {
+            background: var(--bg-tertiary);
+            border-radius: 10px;
+            padding: 20px;
+            border: 1px solid var(--border-color);
+        }
+
+        .soak-perf-tile.success {
+            border-left: 3px solid var(--accent-green);
+        }
+
+        .soak-perf-tile.error {
+            border-left: 3px solid var(--accent-red);
+        }
+
+        .soak-perf-tile.perf {
+            border-left: 3px solid var(--accent-green);
+        }
+
+        .soak-perf-tile-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .soak-perf-tile-label {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .soak-perf-tile-badge {
+            font-size: 10px;
+            padding: 3px 8px;
+            background: var(--accent-green-dim);
+            color: var(--accent-green);
+            border-radius: 4px;
+        }
+
+        .soak-perf-tile-value {
+            font-size: 32px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+        }
+
+        .soak-perf-tile.success .soak-perf-tile-value {
+            color: var(--accent-green);
+        }
+
+        .soak-perf-tile.error .soak-perf-tile-value {
+            color: var(--accent-red);
+        }
+
+        .soak-perf-tile-detail {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .soak-perf-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .soak-perf-row {
+            display: grid;
+            grid-template-columns: 35px 55px 55px 50px;
+            gap: 8px;
+            align-items: center;
+            font-size: 12px;
+        }
+
+        .soak-perf-row.header {
+            font-size: 10px;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+
+        .soak-perf-label {
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        .soak-perf-e6 {
+            color: var(--accent-cyan);
+            font-family: 'IBM Plex Mono', monospace;
+        }
+
+        .soak-perf-baseline {
+            color: var(--text-muted);
+            font-family: 'IBM Plex Mono', monospace;
+        }
+
+        .soak-perf-speedup {
+            color: var(--accent-green);
+            font-weight: 500;
+        }
+
+        .soak-failure-section {
+            margin-top: 24px;
+        }
+
+        .soak-component-name {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .soak-component-icon {
+            width: 24px;
+            height: 24px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .soak-component-icon.planner {
+            background: var(--accent-purple-dim);
+            border: 1px solid rgba(179, 136, 255, 0.3);
+        }
+
+        .soak-component-icon.planner::before {
+            content: 'P';
+            color: var(--accent-purple);
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .soak-component-icon.executor {
+            background: var(--accent-green-dim);
+            border: 1px solid rgba(0, 230, 118, 0.3);
+        }
+
+        .soak-component-icon.executor::before {
+            content: 'E';
+            color: var(--accent-green);
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        /* Accuracy Section */
+        .accuracy-section {
+            margin-top: 32px;
+            padding: 24px;
+            background: var(--bg-card);
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+        }
+
+        .accuracy-tiles {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 24px;
+        }
+
+        .accuracy-tile {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            background: var(--bg-tertiary);
+            border-radius: 12px;
+            padding: 24px;
+            border: 1px solid var(--border-color);
+        }
+
+        .accuracy-tile.success {
+            border-left: 4px solid var(--accent-green);
+        }
+
+        .accuracy-tile-icon {
+            width: 56px;
+            height: 56px;
+            border-radius: 12px;
+            background: var(--accent-cyan-dim);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .accuracy-tile-icon svg {
+            width: 28px;
+            height: 28px;
+            color: var(--accent-cyan);
+        }
+
+        .accuracy-tile.success .accuracy-tile-icon {
+            background: var(--accent-green-dim);
+        }
+
+        .accuracy-tile.success .accuracy-tile-icon svg {
+            color: var(--accent-green);
+        }
+
+        .accuracy-tile-content {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .accuracy-tile-label {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .accuracy-tile-value {
+            font-size: 36px;
+            font-weight: 700;
+            color: var(--text-primary);
+            line-height: 1.1;
+        }
+
+        .accuracy-tile.success .accuracy-tile-value {
+            color: var(--accent-green);
+        }
+
+        .accuracy-tile-detail {
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+    </style>
+</head>
+<body>
+    <!-- Header Strip -->
+    <header class="header-strip">
+        <div class="header-top">
+            <div class="header-left">
+                <div class="logo">
+                    <div class="logo-mark">e6</div>
+                    <div class="logo-text">e6<span>data</span></div>
+                </div>
+                <div class="poc-info">
+                    <span class="poc-name">Freshworks – POC</span>
+                    <span class="poc-env">US-EAST-1</span>
+                    <span class="deployment-mode">Serverless</span>
+                    <span class="stage-badge">Meet Success Criterion</span>
+                </div>
+            </div>
+            <div class="header-right">
+                <div class="last-updated">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <polyline points="12 6 12 12 16 14"></polyline>
+                    </svg>
+                    Last updated: Jan 13, 2026 at 14:32 IST
+                </div>
+                <div class="customer-select">
+                    <select>
+                        <option value="freshworks" selected>Freshworks</option>
+                        <option value="cisco">Cisco</option>
+                        <option value="condenast">Condé Nast</option>
+                        <option value="acme">Acme Retail</option>
+                        <option value="techcorp">TechCorp Inc</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filters Bar -->
+        <div class="filters-bar">
+            <div class="filter-group">
+                <span class="filter-label">Query Casetype</span>
+                <select class="filter-select">
+                    <option value="all">All Types</option>
+                    <option value="dashboard" selected>Dashboard</option>
+                    <option value="adhoc">Ad-hoc</option>
+                    <option value="aiml">AI-ML</option>
+                </select>
+            </div>
+            <div class="filter-divider"></div>
+            <div class="filter-group">
+                <span class="filter-label">Baseline Engine</span>
+                <div class="filter-static">Databricks</div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Navigation -->
+    <nav class="nav-container">
+        <div class="nav-tabs">
+            <a href="index.html" class="nav-tab active">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="7" height="7"></rect>
+                    <rect x="14" y="3" width="7" height="7"></rect>
+                    <rect x="14" y="14" width="7" height="7"></rect>
+                    <rect x="3" y="14" width="7" height="7"></rect>
+                </svg>
+                Executive Scorecard
+            </a>
+            <a href="sequential.html" class="nav-tab">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+                </svg>
+                Sequential Runs
+            </a>
+            <a href="concurrency.html" class="nav-tab">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="20" x2="18" y2="10"></line>
+                    <line x1="12" y1="20" x2="12" y2="4"></line>
+                    <line x1="6" y1="20" x2="6" y2="14"></line>
+                </svg>
+                Concurrency & Scale
+                <span class="nav-tab-badge">New</span>
+            </a>
+            <a href="soak.html" class="nav-tab">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48l2.83 2.83M2 12h4m12 0h4M4.93 19.07l2.83-2.83m8.48-8.48l2.83-2.83"></path>
+                </svg>
+                Soak Runs (24h)
+            </a>
+            <a href="#" class="nav-tab">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="12" y1="1" x2="12" y2="23"></line>
+                    <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+                </svg>
+                Cost Analysis
+            </a>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <div class="page-header">
+            <h1 class="page-title">Executive Scorecard</h1>
+            <p class="page-subtitle">High-level POC metrics and query classification overview for Freshworks</p>
+        </div>
+
+        <!-- Run Info Strip -->
+        <div class="run-info-strip">
+            <div class="run-info-card">
+                <div class="run-info-icon">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                    </svg>
+                </div>
+                <div class="run-info-content">
+                    <span class="run-info-label">Total SELECT Queries</span>
+                    <span class="run-info-value">127 queries</span>
+                </div>
+            </div>
+            <div class="run-info-card">
+                <div class="run-info-icon green">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                    </svg>
+                </div>
+                <div class="run-info-content">
+                    <span class="run-info-label">Unique Queries (Analysis Suite)</span>
+                    <span class="run-info-value">84 queries</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Execution Summary (Sequential) Section -->
+        <div class="seq-performance-section">
+            <div class="section-header">
+                <h2 class="section-title">Execution Summary (Sequential)</h2>
+                <p class="section-subtitle">Sequential run execution metrics and component-level failure analysis</p>
+            </div>
+
+            <!-- Sequential Performance Tiles -->
+            <div class="seq-perf-tiles">
+                <div class="seq-tile">
+                    <div class="seq-tile-header">
+                        <span class="seq-tile-label">Total Queries</span>
+                    </div>
+                    <div class="seq-tile-value">84</div>
+                    <div class="seq-tile-detail">Unique queries executed</div>
+                </div>
+                <div class="seq-tile success">
+                    <div class="seq-tile-header">
+                        <span class="seq-tile-label">Successful Queries</span>
+                    </div>
+                    <div class="seq-tile-value">79</div>
+                    <div class="seq-tile-detail">94% success rate</div>
+                </div>
+                <div class="seq-tile error">
+                    <div class="seq-tile-header">
+                        <span class="seq-tile-label">Failed Queries</span>
+                    </div>
+                    <div class="seq-tile-value">5</div>
+                    <div class="seq-tile-detail">6% failure rate</div>
+                </div>
+                <div class="seq-tile perf">
+                    <div class="seq-tile-header">
+                        <span class="seq-tile-label">Perf Percentiles</span>
+                        <span class="seq-tile-badge">e6data vs Baseline</span>
+                    </div>
+                    <div class="seq-perf-grid">
+                        <div class="seq-perf-row header">
+                            <span></span>
+                            <span>e6data</span>
+                            <span>Baseline</span>
+                            <span>Speedup</span>
+                        </div>
+                        <div class="seq-perf-row">
+                            <span class="seq-perf-label">p90</span>
+                            <span class="seq-perf-e6">1.2s</span>
+                            <span class="seq-perf-baseline">3.4s</span>
+                            <span class="seq-perf-speedup">2.8x</span>
+                        </div>
+                        <div class="seq-perf-row">
+                            <span class="seq-perf-label">p95</span>
+                            <span class="seq-perf-e6">1.6s</span>
+                            <span class="seq-perf-baseline">4.8s</span>
+                            <span class="seq-perf-speedup">3.0x</span>
+                        </div>
+                        <div class="seq-perf-row">
+                            <span class="seq-perf-label">p99</span>
+                            <span class="seq-perf-e6">3.1s</span>
+                            <span class="seq-perf-baseline">7.4s</span>
+                            <span class="seq-perf-speedup">2.4x</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sequential Component Failure Table -->
+            <div class="seq-failure-section">
+                <h3 class="subsection-title">Failure Analysis</h3>
+                <div class="seq-table-wrapper">
+                    <table class="data-table seq-component-table">
+                        <thead>
+                            <tr>
+                                <th>Component</th>
+                                <th>Failure Count</th>
+                                <th>Error Bucketing</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr class="seq-component-row">
+                                <td class="seq-component-name">
+                                    <span class="seq-component-icon planner"></span>
+                                    Planner
+                                </td>
+                                <td class="number">2</td>
+                                <td class="seq-error-cell">
+                                    <div class="error-expand-trigger" onclick="toggleErrorDetails(this)">
+                                        <span class="error-summary">2 error types</span>
+                                        <svg class="expand-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <polyline points="6 9 12 15 18 9"></polyline>
+                                        </svg>
+                                    </div>
+                                    <div class="error-details-panel">
+                                        <div class="error-detail-item">
+                                            <span class="seq-error-tag syntax">Syntax Error</span>
+                                            <span class="error-count">1</span>
+                                            <span class="error-desc">Invalid SQL syntax in query</span>
+                                        </div>
+                                        <div class="error-detail-item">
+                                            <span class="seq-error-tag timeout">Planning Timeout</span>
+                                            <span class="error-count">1</span>
+                                            <span class="error-desc">Query planning exceeded time limit</span>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr class="seq-component-row">
+                                <td class="seq-component-name">
+                                    <span class="seq-component-icon executor"></span>
+                                    Executor
+                                </td>
+                                <td class="number">3</td>
+                                <td class="seq-error-cell">
+                                    <div class="error-expand-trigger" onclick="toggleErrorDetails(this)">
+                                        <span class="error-summary">3 error types</span>
+                                        <svg class="expand-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <polyline points="6 9 12 15 18 9"></polyline>
+                                        </svg>
+                                    </div>
+                                    <div class="error-details-panel">
+                                        <div class="error-detail-item">
+                                            <span class="seq-error-tag memory">Out of Memory</span>
+                                            <span class="error-count">1</span>
+                                            <span class="error-desc">Insufficient memory during execution</span>
+                                        </div>
+                                        <div class="error-detail-item">
+                                            <span class="seq-error-tag timeout">Execution Timeout</span>
+                                            <span class="error-count">1</span>
+                                            <span class="error-desc">Query execution exceeded time limit</span>
+                                        </div>
+                                        <div class="error-detail-item">
+                                            <span class="seq-error-tag data">Data Access Error</span>
+                                            <span class="error-count">1</span>
+                                            <span class="error-desc">Failed to access underlying data source</span>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Execution Summary (Concurrent) Section -->
+        <div class="conc-performance-section">
+            <div class="section-header">
+                <h2 class="section-title">Execution Summary (Concurrent)</h2>
+                <p class="section-subtitle">Concurrent run execution metrics and component-level failure analysis</p>
+            </div>
+
+            <!-- QPS Filter -->
+            <div class="conc-qps-filter">
+                <div class="filter-group">
+                    <span class="filter-label">QPS (Queries Per Second)</span>
+                    <select class="filter-select" id="concQpsSelect">
+                        <option value="10" selected>10 QPS</option>
+                        <option value="25">25 QPS</option>
+                        <option value="50">50 QPS</option>
+                        <option value="100">100 QPS</option>
+                    </select>
+                </div>
+                <div class="qps-info-badge">
+                    <span class="qps-info-label">Current Load:</span>
+                    <span class="qps-info-value" id="qpsLoadValue">10 concurrent users</span>
+                </div>
+            </div>
+
+            <!-- Concurrent Performance Tiles -->
+            <div class="conc-perf-tiles">
+                <div class="conc-perf-tile">
+                    <div class="conc-perf-tile-header">
+                        <span class="conc-perf-tile-label">Total Queries</span>
+                    </div>
+                    <div class="conc-perf-tile-value" id="concTotalQueries">1,240</div>
+                    <div class="conc-perf-tile-detail" id="concTotalDetail">Over 24h concurrent test</div>
+                </div>
+                <div class="conc-perf-tile success">
+                    <div class="conc-perf-tile-header">
+                        <span class="conc-perf-tile-label">Successful Queries</span>
+                    </div>
+                    <div class="conc-perf-tile-value" id="concSuccessQueries">1,230</div>
+                    <div class="conc-perf-tile-detail" id="concSuccessDetail">99.2% success rate</div>
+                </div>
+                <div class="conc-perf-tile error">
+                    <div class="conc-perf-tile-header">
+                        <span class="conc-perf-tile-label">Failed Queries</span>
+                    </div>
+                    <div class="conc-perf-tile-value" id="concFailedQueries">10</div>
+                    <div class="conc-perf-tile-detail" id="concFailedDetail">0.8% failure rate</div>
+                </div>
+                <div class="conc-perf-tile perf">
+                    <div class="conc-perf-tile-header">
+                        <span class="conc-perf-tile-label">Perf Percentiles</span>
+                        <span class="conc-perf-tile-badge">e6data vs Baseline</span>
+                    </div>
+                    <div class="conc-perf-grid">
+                        <div class="conc-perf-row header">
+                            <span></span>
+                            <span>e6data</span>
+                            <span>Baseline</span>
+                            <span>Speedup</span>
+                        </div>
+                        <div class="conc-perf-row" id="concP90Row">
+                            <span class="conc-perf-label">p90</span>
+                            <span class="conc-perf-e6">1.8s</span>
+                            <span class="conc-perf-baseline">5.2s</span>
+                            <span class="conc-perf-speedup">2.9x</span>
+                        </div>
+                        <div class="conc-perf-row" id="concP95Row">
+                            <span class="conc-perf-label">p95</span>
+                            <span class="conc-perf-e6">2.1s</span>
+                            <span class="conc-perf-baseline">8.2s</span>
+                            <span class="conc-perf-speedup">3.9x</span>
+                        </div>
+                        <div class="conc-perf-row" id="concP99Row">
+                            <span class="conc-perf-label">p99</span>
+                            <span class="conc-perf-e6">4.2s</span>
+                            <span class="conc-perf-baseline">12.6s</span>
+                            <span class="conc-perf-speedup">3.0x</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Concurrent Component Failure Table -->
+            <div class="conc-failure-section">
+                <h3 class="subsection-title">Failure Analysis</h3>
+                <div class="conc-table-wrapper">
+                    <table class="data-table conc-component-table" id="concComponentTable">
+                        <thead>
+                            <tr>
+                                <th>Component</th>
+                                <th>Failure Count</th>
+                                <th>Error Bucketing</th>
+                            </tr>
+                        </thead>
+                        <tbody id="concComponentTableBody">
+                            <tr class="conc-component-row">
+                                <td class="conc-component-name">
+                                    <span class="conc-component-icon planner"></span>
+                                    Planner
+                                </td>
+                                <td class="number" id="concPlannerFailCount">3</td>
+                                <td class="seq-error-cell">
+                                    <div class="error-expand-trigger" onclick="toggleErrorDetails(this)">
+                                        <span class="error-summary" id="concPlannerErrorSummary">2 error types</span>
+                                        <svg class="expand-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <polyline points="6 9 12 15 18 9"></polyline>
+                                        </svg>
+                                    </div>
+                                    <div class="error-details-panel">
+                                        <div class="error-detail-item">
+                                            <span class="seq-error-tag timeout">Planning Timeout</span>
+                                            <span class="error-count">2</span>
+                                            <span class="error-desc">Query planning exceeded time limit under load</span>
+                                        </div>
+                                        <div class="error-detail-item">
+                                            <span class="seq-error-tag memory">Resource Contention</span>
+                                            <span class="error-count">1</span>
+                                            <span class="error-desc">Planner resource exhaustion during peak</span>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr class="conc-component-row">
+                                <td class="conc-component-name">
+                                    <span class="conc-component-icon executor"></span>
+                                    Executor
+                                </td>
+                                <td class="number" id="concExecutorFailCount">7</td>
+                                <td class="seq-error-cell">
+                                    <div class="error-expand-trigger" onclick="toggleErrorDetails(this)">
+                                        <span class="error-summary" id="concExecutorErrorSummary">4 error types</span>
+                                        <svg class="expand-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <polyline points="6 9 12 15 18 9"></polyline>
+                                        </svg>
+                                    </div>
+                                    <div class="error-details-panel">
+                                        <div class="error-detail-item">
+                                            <span class="seq-error-tag timeout">Execution Timeout</span>
+                                            <span class="error-count">3</span>
+                                            <span class="error-desc">Query execution exceeded time limit</span>
+                                        </div>
+                                        <div class="error-detail-item">
+                                            <span class="seq-error-tag memory">Out of Memory</span>
+                                            <span class="error-count">2</span>
+                                            <span class="error-desc">Memory exhaustion during concurrent execution</span>
+                                        </div>
+                                        <div class="error-detail-item">
+                                            <span class="seq-error-tag data">Connection Pool Exhausted</span>
+                                            <span class="error-count">1</span>
+                                            <span class="error-desc">No available connections in pool</span>
+                                        </div>
+                                        <div class="error-detail-item">
+                                            <span class="seq-error-tag syntax">Queue Overflow</span>
+                                            <span class="error-count">1</span>
+                                            <span class="error-desc">Query queue exceeded maximum capacity</span>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Execution Summary (Soak) Section -->
+        <div class="soak-performance-section">
+            <div class="section-header">
+                <h2 class="section-title">Execution Summary (Soak)</h2>
+                <p class="section-subtitle">24-hour soak test execution metrics and stability analysis</p>
+            </div>
+
+            <!-- Soak Duration Filter -->
+            <div class="soak-duration-filter">
+                <div class="filter-group">
+                    <span class="filter-label">Soak Duration</span>
+                    <select class="filter-select" id="soakDurationSelect">
+                        <option value="6h">6 Hours</option>
+                        <option value="12h">12 Hours</option>
+                        <option value="24h" selected>24 Hours</option>
+                        <option value="48h">48 Hours</option>
+                    </select>
+                </div>
+                <div class="soak-info-badge">
+                    <span class="soak-info-label">Test Duration:</span>
+                    <span class="soak-info-value" id="soakDurationValue">24 hours continuous</span>
+                </div>
+            </div>
+
+            <!-- Soak Performance Tiles -->
+            <div class="soak-perf-tiles">
+                <div class="soak-perf-tile">
+                    <div class="soak-perf-tile-header">
+                        <span class="soak-perf-tile-label">Total Queries</span>
+                    </div>
+                    <div class="soak-perf-tile-value" id="soakTotalQueries">28,800</div>
+                    <div class="soak-perf-tile-detail" id="soakTotalDetail">~20 queries/min sustained</div>
+                </div>
+                <div class="soak-perf-tile success">
+                    <div class="soak-perf-tile-header">
+                        <span class="soak-perf-tile-label">Successful Queries</span>
+                    </div>
+                    <div class="soak-perf-tile-value" id="soakSuccessQueries">28,656</div>
+                    <div class="soak-perf-tile-detail" id="soakSuccessDetail">99.5% success rate</div>
+                </div>
+                <div class="soak-perf-tile error">
+                    <div class="soak-perf-tile-header">
+                        <span class="soak-perf-tile-label">Failed Queries</span>
+                    </div>
+                    <div class="soak-perf-tile-value" id="soakFailedQueries">144</div>
+                    <div class="soak-perf-tile-detail" id="soakFailedDetail">0.5% failure rate</div>
+                </div>
+                <div class="soak-perf-tile perf">
+                    <div class="soak-perf-tile-header">
+                        <span class="soak-perf-tile-label">Perf Percentiles</span>
+                        <span class="soak-perf-tile-badge">e6data vs Baseline</span>
+                    </div>
+                    <div class="soak-perf-grid">
+                        <div class="soak-perf-row header">
+                            <span></span>
+                            <span>e6data</span>
+                            <span>Baseline</span>
+                            <span>Speedup</span>
+                        </div>
+                        <div class="soak-perf-row" id="soakP90Row">
+                            <span class="soak-perf-label">p90</span>
+                            <span class="soak-perf-e6">1.4s</span>
+                            <span class="soak-perf-baseline">4.2s</span>
+                            <span class="soak-perf-speedup">3.0x</span>
+                        </div>
+                        <div class="soak-perf-row" id="soakP95Row">
+                            <span class="soak-perf-label">p95</span>
+                            <span class="soak-perf-e6">1.9s</span>
+                            <span class="soak-perf-baseline">6.8s</span>
+                            <span class="soak-perf-speedup">3.6x</span>
+                        </div>
+                        <div class="soak-perf-row" id="soakP99Row">
+                            <span class="soak-perf-label">p99</span>
+                            <span class="soak-perf-e6">3.6s</span>
+                            <span class="soak-perf-baseline">11.2s</span>
+                            <span class="soak-perf-speedup">3.1x</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Soak Component Failure Table -->
+            <div class="soak-failure-section">
+                <h3 class="subsection-title">Failure Analysis</h3>
+                <div class="soak-table-wrapper">
+                    <table class="data-table soak-component-table" id="soakComponentTable">
+                        <thead>
+                            <tr>
+                                <th>Component</th>
+                                <th>Failure Count</th>
+                                <th>Error Bucketing</th>
+                            </tr>
+                        </thead>
+                        <tbody id="soakComponentTableBody">
+                            <tr class="soak-component-row">
+                                <td class="soak-component-name">
+                                    <span class="soak-component-icon planner"></span>
+                                    Planner
+                                </td>
+                                <td class="number" id="soakPlannerFailCount">18</td>
+                                <td class="seq-error-cell">
+                                    <div class="error-expand-trigger" onclick="toggleErrorDetails(this)">
+                                        <span class="error-summary" id="soakPlannerErrorSummary">3 error types</span>
+                                        <svg class="expand-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <polyline points="6 9 12 15 18 9"></polyline>
+                                        </svg>
+                                    </div>
+                                    <div class="error-details-panel">
+                                        <div class="error-detail-item">
+                                            <span class="seq-error-tag timeout">Planning Timeout</span>
+                                            <span class="error-count">10</span>
+                                            <span class="error-desc">Intermittent planning delays during sustained load</span>
+                                        </div>
+                                        <div class="error-detail-item">
+                                            <span class="seq-error-tag memory">Memory Pressure</span>
+                                            <span class="error-count">5</span>
+                                            <span class="error-desc">GC pauses affecting planner performance</span>
+                                        </div>
+                                        <div class="error-detail-item">
+                                            <span class="seq-error-tag syntax">Catalog Sync</span>
+                                            <span class="error-count">3</span>
+                                            <span class="error-desc">Metadata refresh during catalog updates</span>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr class="soak-component-row">
+                                <td class="soak-component-name">
+                                    <span class="soak-component-icon executor"></span>
+                                    Executor
+                                </td>
+                                <td class="number" id="soakExecutorFailCount">126</td>
+                                <td class="seq-error-cell">
+                                    <div class="error-expand-trigger" onclick="toggleErrorDetails(this)">
+                                        <span class="error-summary" id="soakExecutorErrorSummary">5 error types</span>
+                                        <svg class="expand-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <polyline points="6 9 12 15 18 9"></polyline>
+                                        </svg>
+                                    </div>
+                                    <div class="error-details-panel">
+                                        <div class="error-detail-item">
+                                            <span class="seq-error-tag timeout">Execution Timeout</span>
+                                            <span class="error-count">52</span>
+                                            <span class="error-desc">Long-running queries exceeding time limits</span>
+                                        </div>
+                                        <div class="error-detail-item">
+                                            <span class="seq-error-tag memory">Memory Exhaustion</span>
+                                            <span class="error-count">38</span>
+                                            <span class="error-desc">Memory pressure during sustained operations</span>
+                                        </div>
+                                        <div class="error-detail-item">
+                                            <span class="seq-error-tag data">Network Blips</span>
+                                            <span class="error-count">21</span>
+                                            <span class="error-desc">Transient network connectivity issues</span>
+                                        </div>
+                                        <div class="error-detail-item">
+                                            <span class="seq-error-tag syntax">Resource Contention</span>
+                                            <span class="error-count">10</span>
+                                            <span class="error-desc">CPU/IO contention during peak periods</span>
+                                        </div>
+                                        <div class="error-detail-item">
+                                            <span class="seq-error-tag timeout">Connection Reset</span>
+                                            <span class="error-count">5</span>
+                                            <span class="error-desc">Connection pool exhaustion recovery</span>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Accuracy Section -->
+        <div class="accuracy-section">
+            <div class="section-header">
+                <h2 class="section-title">Result Accuracy</h2>
+                <p class="section-subtitle">Data correctness validation between e6data and baseline engine</p>
+            </div>
+
+            <div class="accuracy-tiles">
+                <div class="accuracy-tile">
+                    <div class="accuracy-tile-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14 2 14 8 20 8"></polyline>
+                            <line x1="16" y1="13" x2="8" y2="13"></line>
+                            <line x1="16" y1="17" x2="8" y2="17"></line>
+                            <polyline points="10 9 9 9 8 9"></polyline>
+                        </svg>
+                    </div>
+                    <div class="accuracy-tile-content">
+                        <span class="accuracy-tile-label"># of Queries Validated</span>
+                        <span class="accuracy-tile-value">84</span>
+                        <span class="accuracy-tile-detail">Unique queries with result comparison</span>
+                    </div>
+                </div>
+                <div class="accuracy-tile success">
+                    <div class="accuracy-tile-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                        </svg>
+                    </div>
+                    <div class="accuracy-tile-content">
+                        <span class="accuracy-tile-label">% Successfully Passed</span>
+                        <span class="accuracy-tile-value">98.8%</span>
+                        <span class="accuracy-tile-detail">83 of 84 queries matched baseline results</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Query Classification Table -->
+        <div class="table-section">
+            <div class="section-header">
+                <h2 class="section-title">Query Classification</h2>
+                <p class="section-subtitle">Latest status breakdown of query analysis suite</p>
+            </div>
+            
+            <div class="table-grid">
+                <!-- Classification Summary Table -->
+                <div class="table-card">
+                    <h3 class="table-title">Query Bucket Summary</h3>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Bucket</th>
+                                <th>Count</th>
+                                <th>%</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>1</td>
+                                <td>Total Queries</td>
+                                <td class="number">170</td>
+                                <td class="number muted">—</td>
+                            </tr>
+                            <tr>
+                                <td>2</td>
+                                <td>Total SELECT Queries</td>
+                                <td class="number">127</td>
+                                <td class="number muted">—</td>
+                            </tr>
+                            <tr>
+                                <td>3</td>
+                                <td>Unique SELECT Queries</td>
+                                <td class="number">84</td>
+                                <td class="number muted">—</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+            </div>
+        </div>
+
+    </main>
+</body>
+<script>
+    // Toggle error details panel
+    function toggleErrorDetails(trigger) {
+        trigger.classList.toggle('expanded');
+        const panel = trigger.nextElementSibling;
+        panel.classList.toggle('show');
+    }
+
+    // QPS-based concurrent performance data
+    const qpsData = {
+        '10': {
+            load: '10 concurrent users',
+            totalQueries: 1240,
+            successQueries: 1230,
+            successRate: 99.2,
+            failedQueries: 10,
+            failedRate: 0.8,
+            p90: { e6: '1.8s', baseline: '5.2s', speedup: '2.9x' },
+            p95: { e6: '2.1s', baseline: '8.2s', speedup: '3.9x' },
+            p99: { e6: '4.2s', baseline: '12.6s', speedup: '3.0x' },
+            plannerFails: 3,
+            plannerErrorTypes: 2,
+            executorFails: 7,
+            executorErrorTypes: 4
+        },
+        '25': {
+            load: '25 concurrent users',
+            totalQueries: 3100,
+            successQueries: 3050,
+            successRate: 98.4,
+            failedQueries: 50,
+            failedRate: 1.6,
+            p90: { e6: '2.4s', baseline: '6.8s', speedup: '2.8x' },
+            p95: { e6: '3.2s', baseline: '10.5s', speedup: '3.3x' },
+            p99: { e6: '5.8s', baseline: '16.2s', speedup: '2.8x' },
+            plannerFails: 8,
+            plannerErrorTypes: 3,
+            executorFails: 42,
+            executorErrorTypes: 5
+        },
+        '50': {
+            load: '50 concurrent users',
+            totalQueries: 6200,
+            successQueries: 6014,
+            successRate: 97.0,
+            failedQueries: 186,
+            failedRate: 3.0,
+            p90: { e6: '3.1s', baseline: '8.4s', speedup: '2.7x' },
+            p95: { e6: '4.5s', baseline: '14.2s', speedup: '3.2x' },
+            p99: { e6: '7.2s', baseline: '21.8s', speedup: '3.0x' },
+            plannerFails: 24,
+            plannerErrorTypes: 4,
+            executorFails: 162,
+            executorErrorTypes: 6
+        },
+        '100': {
+            load: '100 concurrent users',
+            totalQueries: 12400,
+            successQueries: 11780,
+            successRate: 95.0,
+            failedQueries: 620,
+            failedRate: 5.0,
+            p90: { e6: '4.2s', baseline: '11.2s', speedup: '2.7x' },
+            p95: { e6: '6.1s', baseline: '19.8s', speedup: '3.2x' },
+            p99: { e6: '9.8s', baseline: '32.4s', speedup: '3.3x' },
+            plannerFails: 85,
+            plannerErrorTypes: 5,
+            executorFails: 535,
+            executorErrorTypes: 7
+        }
+    };
+
+    // Update concurrent performance section based on QPS
+    function updateConcurrentPerformance(qps) {
+        const data = qpsData[qps];
+        if (!data) return;
+
+        // Update load badge
+        document.getElementById('qpsLoadValue').textContent = data.load;
+
+        // Update tiles
+        document.getElementById('concTotalQueries').textContent = data.totalQueries.toLocaleString();
+        document.getElementById('concTotalDetail').textContent = `Over 24h concurrent test`;
+
+        document.getElementById('concSuccessQueries').textContent = data.successQueries.toLocaleString();
+        document.getElementById('concSuccessDetail').textContent = `${data.successRate}% success rate`;
+
+        document.getElementById('concFailedQueries').textContent = data.failedQueries.toLocaleString();
+        document.getElementById('concFailedDetail').textContent = `${data.failedRate}% failure rate`;
+
+        // Update percentiles
+        const p90Row = document.getElementById('concP90Row');
+        p90Row.querySelector('.conc-perf-e6').textContent = data.p90.e6;
+        p90Row.querySelector('.conc-perf-baseline').textContent = data.p90.baseline;
+        p90Row.querySelector('.conc-perf-speedup').textContent = data.p90.speedup;
+
+        const p95Row = document.getElementById('concP95Row');
+        p95Row.querySelector('.conc-perf-e6').textContent = data.p95.e6;
+        p95Row.querySelector('.conc-perf-baseline').textContent = data.p95.baseline;
+        p95Row.querySelector('.conc-perf-speedup').textContent = data.p95.speedup;
+
+        const p99Row = document.getElementById('concP99Row');
+        p99Row.querySelector('.conc-perf-e6').textContent = data.p99.e6;
+        p99Row.querySelector('.conc-perf-baseline').textContent = data.p99.baseline;
+        p99Row.querySelector('.conc-perf-speedup').textContent = data.p99.speedup;
+
+        // Update component failure counts
+        document.getElementById('concPlannerFailCount').textContent = data.plannerFails;
+        document.getElementById('concPlannerErrorSummary').textContent = `${data.plannerErrorTypes} error types`;
+
+        document.getElementById('concExecutorFailCount').textContent = data.executorFails;
+        document.getElementById('concExecutorErrorSummary').textContent = `${data.executorErrorTypes} error types`;
+    }
+
+    // QPS filter event listener
+    document.addEventListener('DOMContentLoaded', function() {
+        const qpsSelect = document.getElementById('concQpsSelect');
+        if (qpsSelect) {
+            qpsSelect.addEventListener('change', function() {
+                updateConcurrentPerformance(this.value);
+            });
+        }
+
+        // Soak duration filter event listener
+        const soakDurationSelect = document.getElementById('soakDurationSelect');
+        if (soakDurationSelect) {
+            soakDurationSelect.addEventListener('change', function() {
+                updateSoakPerformance(this.value);
+            });
+        }
+    });
+
+    // Soak duration-based performance data
+    const soakData = {
+        '6h': {
+            duration: '6 hours continuous',
+            totalQueries: 7200,
+            queryRate: '~20 queries/min sustained',
+            successQueries: 7178,
+            successRate: 99.7,
+            failedQueries: 22,
+            failedRate: 0.3,
+            p90: { e6: '1.2s', baseline: '3.8s', speedup: '3.2x' },
+            p95: { e6: '1.6s', baseline: '5.9s', speedup: '3.7x' },
+            p99: { e6: '2.9s', baseline: '9.4s', speedup: '3.2x' },
+            plannerFails: 4,
+            plannerErrorTypes: 2,
+            executorFails: 18,
+            executorErrorTypes: 3
+        },
+        '12h': {
+            duration: '12 hours continuous',
+            totalQueries: 14400,
+            queryRate: '~20 queries/min sustained',
+            successQueries: 14328,
+            successRate: 99.5,
+            failedQueries: 72,
+            failedRate: 0.5,
+            p90: { e6: '1.3s', baseline: '4.0s', speedup: '3.1x' },
+            p95: { e6: '1.8s', baseline: '6.4s', speedup: '3.6x' },
+            p99: { e6: '3.2s', baseline: '10.2s', speedup: '3.2x' },
+            plannerFails: 9,
+            plannerErrorTypes: 2,
+            executorFails: 63,
+            executorErrorTypes: 4
+        },
+        '24h': {
+            duration: '24 hours continuous',
+            totalQueries: 28800,
+            queryRate: '~20 queries/min sustained',
+            successQueries: 28656,
+            successRate: 99.5,
+            failedQueries: 144,
+            failedRate: 0.5,
+            p90: { e6: '1.4s', baseline: '4.2s', speedup: '3.0x' },
+            p95: { e6: '1.9s', baseline: '6.8s', speedup: '3.6x' },
+            p99: { e6: '3.6s', baseline: '11.2s', speedup: '3.1x' },
+            plannerFails: 18,
+            plannerErrorTypes: 3,
+            executorFails: 126,
+            executorErrorTypes: 5
+        },
+        '48h': {
+            duration: '48 hours continuous',
+            totalQueries: 57600,
+            queryRate: '~20 queries/min sustained',
+            successQueries: 57024,
+            successRate: 99.0,
+            failedQueries: 576,
+            failedRate: 1.0,
+            p90: { e6: '1.6s', baseline: '4.6s', speedup: '2.9x' },
+            p95: { e6: '2.2s', baseline: '7.4s', speedup: '3.4x' },
+            p99: { e6: '4.1s', baseline: '12.8s', speedup: '3.1x' },
+            plannerFails: 72,
+            plannerErrorTypes: 4,
+            executorFails: 504,
+            executorErrorTypes: 6
+        }
+    };
+
+    // Update soak performance section based on duration
+    function updateSoakPerformance(duration) {
+        const data = soakData[duration];
+        if (!data) return;
+
+        // Update duration badge
+        document.getElementById('soakDurationValue').textContent = data.duration;
+
+        // Update tiles
+        document.getElementById('soakTotalQueries').textContent = data.totalQueries.toLocaleString();
+        document.getElementById('soakTotalDetail').textContent = data.queryRate;
+
+        document.getElementById('soakSuccessQueries').textContent = data.successQueries.toLocaleString();
+        document.getElementById('soakSuccessDetail').textContent = `${data.successRate}% success rate`;
+
+        document.getElementById('soakFailedQueries').textContent = data.failedQueries.toLocaleString();
+        document.getElementById('soakFailedDetail').textContent = `${data.failedRate}% failure rate`;
+
+        // Update percentiles
+        const p90Row = document.getElementById('soakP90Row');
+        p90Row.querySelector('.soak-perf-e6').textContent = data.p90.e6;
+        p90Row.querySelector('.soak-perf-baseline').textContent = data.p90.baseline;
+        p90Row.querySelector('.soak-perf-speedup').textContent = data.p90.speedup;
+
+        const p95Row = document.getElementById('soakP95Row');
+        p95Row.querySelector('.soak-perf-e6').textContent = data.p95.e6;
+        p95Row.querySelector('.soak-perf-baseline').textContent = data.p95.baseline;
+        p95Row.querySelector('.soak-perf-speedup').textContent = data.p95.speedup;
+
+        const p99Row = document.getElementById('soakP99Row');
+        p99Row.querySelector('.soak-perf-e6').textContent = data.p99.e6;
+        p99Row.querySelector('.soak-perf-baseline').textContent = data.p99.baseline;
+        p99Row.querySelector('.soak-perf-speedup').textContent = data.p99.speedup;
+
+        // Update component failure counts
+        document.getElementById('soakPlannerFailCount').textContent = data.plannerFails;
+        document.getElementById('soakPlannerErrorSummary').textContent = `${data.plannerErrorTypes} error types`;
+
+        document.getElementById('soakExecutorFailCount').textContent = data.executorFails;
+        document.getElementById('soakExecutorErrorSummary').textContent = `${data.executorErrorTypes} error types`;
+    }
+
+    // Mock data sets for different filter combinations
+    const mockData = {
+        'all-all': {
+            totalQueries: 127,
+            uniqueQueries: 84,
+            successRate: 92,
+            successCount: 46,
+            totalCount: 50,
+            failedRate: 4,
+            failedCount: 2,
+            blockedRate: 4,
+            blockedCount: 2,
+            timeoutRate: 0.8,
+            p50Baseline: 1240,
+            p50E6data: 500,
+            p50Speedup: '2.5x',
+            p95Baseline: 4800,
+            p95E6data: 1600,
+            p95Speedup: '3.0x',
+            p95ConcBaseline: 8200,
+            p95ConcE6data: 2100,
+            p95ConcSpeedup: '3.9x',
+            correctnessRate: 94,
+            correctnessCount: 47,
+            costBaseline: 2847,
+            costE6data: 1423,
+            costSavingsPercent: 50,
+            costSavingsAmount: 1424,
+            bucketData: [43, 127, 84, 8, 5, 3, 68, 64, 4],
+            comparisonData: [46, 2, 1, 1],
+            latencyData: [
+                { p: 'p50', latency: 500, speedup: '2.5x' },
+                { p: 'p75', latency: 900, speedup: '2.1x' },
+                { p: 'p90', latency: 1200, speedup: '2.8x' },
+                { p: 'p95', latency: 1600, speedup: '3.0x' },
+                { p: 'p99', latency: 3100, speedup: '2.4x' }
+            ]
+        },
+        'dashboard-all': {
+            totalQueries: 78,
+            uniqueQueries: 52,
+            successRate: 94,
+            successCount: 32,
+            totalCount: 34,
+            failedRate: 3,
+            failedCount: 1,
+            blockedRate: 3,
+            blockedCount: 1,
+            timeoutRate: 0.5,
+            p50Baseline: 980,
+            p50E6data: 380,
+            p50Speedup: '2.6x',
+            p95Baseline: 3200,
+            p95E6data: 1100,
+            p95Speedup: '2.9x',
+            p95ConcBaseline: 6500,
+            p95ConcE6data: 1800,
+            p95ConcSpeedup: '3.6x',
+            correctnessRate: 97,
+            correctnessCount: 33,
+            costBaseline: 1820,
+            costE6data: 875,
+            costSavingsPercent: 52,
+            costSavingsAmount: 945,
+            bucketData: [28, 78, 52, 4, 3, 2, 43, 41, 2],
+            comparisonData: [32, 1, 0, 1],
+            latencyData: [
+                { p: 'p50', latency: 380, speedup: '2.6x' },
+                { p: 'p75', latency: 720, speedup: '2.3x' },
+                { p: 'p90', latency: 980, speedup: '2.7x' },
+                { p: 'p95', latency: 1100, speedup: '2.9x' },
+                { p: 'p99', latency: 2400, speedup: '2.5x' }
+            ]
+        },
+        'adhoc-all': {
+            totalQueries: 35,
+            uniqueQueries: 24,
+            successRate: 88,
+            successCount: 21,
+            totalCount: 24,
+            failedRate: 8,
+            failedCount: 2,
+            blockedRate: 4,
+            blockedCount: 1,
+            timeoutRate: 1.2,
+            p50Baseline: 1850,
+            p50E6data: 720,
+            p50Speedup: '2.6x',
+            p95Baseline: 7200,
+            p95E6data: 2400,
+            p95Speedup: '3.0x',
+            p95ConcBaseline: 12000,
+            p95ConcE6data: 3200,
+            p95ConcSpeedup: '3.8x',
+            correctnessRate: 92,
+            correctnessCount: 22,
+            costBaseline: 890,
+            costE6data: 465,
+            costSavingsPercent: 48,
+            costSavingsAmount: 425,
+            bucketData: [12, 35, 24, 3, 2, 1, 18, 16, 2],
+            comparisonData: [21, 1, 1, 1],
+            latencyData: [
+                { p: 'p50', latency: 720, speedup: '2.6x' },
+                { p: 'p75', latency: 1350, speedup: '2.2x' },
+                { p: 'p90', latency: 1900, speedup: '2.9x' },
+                { p: 'p95', latency: 2400, speedup: '3.0x' },
+                { p: 'p99', latency: 4800, speedup: '2.3x' }
+            ]
+        },
+        'aiml-all': {
+            totalQueries: 14,
+            uniqueQueries: 8,
+            successRate: 87,
+            successCount: 7,
+            totalCount: 8,
+            failedRate: 13,
+            failedCount: 1,
+            blockedRate: 0,
+            blockedCount: 0,
+            timeoutRate: 2.1,
+            p50Baseline: 3200,
+            p50E6data: 950,
+            p50Speedup: '3.4x',
+            p95Baseline: 9800,
+            p95E6data: 2800,
+            p95Speedup: '3.5x',
+            p95ConcBaseline: 15000,
+            p95ConcE6data: 3800,
+            p95ConcSpeedup: '3.9x',
+            correctnessRate: 88,
+            correctnessCount: 7,
+            costBaseline: 520,
+            costE6data: 245,
+            costSavingsPercent: 53,
+            costSavingsAmount: 275,
+            bucketData: [5, 14, 8, 1, 0, 0, 7, 6, 1],
+            comparisonData: [7, 0, 0, 1],
+            latencyData: [
+                { p: 'p50', latency: 950, speedup: '3.4x' },
+                { p: 'p75', latency: 1800, speedup: '3.1x' },
+                { p: 'p90', latency: 2400, speedup: '3.3x' },
+                { p: 'p95', latency: 2800, speedup: '3.5x' },
+                { p: 'p99', latency: 5200, speedup: '2.8x' }
+            ]
+        },
+        'dashboard-batch1': {
+            totalQueries: 28,
+            uniqueQueries: 18,
+            successRate: 95,
+            successCount: 17,
+            totalCount: 18,
+            failedRate: 5,
+            failedCount: 1,
+            blockedRate: 0,
+            blockedCount: 0,
+            timeoutRate: 0.4,
+            p50Baseline: 920,
+            p50E6data: 340,
+            p50Speedup: '2.7x',
+            p95Baseline: 2800,
+            p95E6data: 950,
+            p95Speedup: '2.9x',
+            p95ConcBaseline: 5800,
+            p95ConcE6data: 1600,
+            p95ConcSpeedup: '3.6x',
+            correctnessRate: 100,
+            correctnessCount: 18,
+            costBaseline: 680,
+            costE6data: 310,
+            costSavingsPercent: 54,
+            costSavingsAmount: 370,
+            bucketData: [10, 28, 18, 1, 1, 0, 16, 15, 1],
+            comparisonData: [17, 1, 0, 0],
+            latencyData: [
+                { p: 'p50', latency: 340, speedup: '2.7x' },
+                { p: 'p75', latency: 650, speedup: '2.4x' },
+                { p: 'p90', latency: 820, speedup: '2.8x' },
+                { p: 'p95', latency: 950, speedup: '2.9x' },
+                { p: 'p99', latency: 1900, speedup: '2.6x' }
+            ]
+        },
+        'dashboard-batch2': {
+            totalQueries: 32,
+            uniqueQueries: 22,
+            successRate: 91,
+            successCount: 20,
+            totalCount: 22,
+            failedRate: 5,
+            failedCount: 1,
+            blockedRate: 4,
+            blockedCount: 1,
+            timeoutRate: 0.6,
+            p50Baseline: 1050,
+            p50E6data: 420,
+            p50Speedup: '2.5x',
+            p95Baseline: 3400,
+            p95E6data: 1200,
+            p95Speedup: '2.8x',
+            p95ConcBaseline: 7000,
+            p95ConcE6data: 1950,
+            p95ConcSpeedup: '3.6x',
+            correctnessRate: 95,
+            correctnessCount: 21,
+            costBaseline: 720,
+            costE6data: 355,
+            costSavingsPercent: 51,
+            costSavingsAmount: 365,
+            bucketData: [12, 32, 22, 2, 1, 1, 18, 17, 1],
+            comparisonData: [20, 0, 1, 1],
+            latencyData: [
+                { p: 'p50', latency: 420, speedup: '2.5x' },
+                { p: 'p75', latency: 780, speedup: '2.2x' },
+                { p: 'p90', latency: 1050, speedup: '2.6x' },
+                { p: 'p95', latency: 1200, speedup: '2.8x' },
+                { p: 'p99', latency: 2600, speedup: '2.4x' }
+            ]
+        },
+        'dashboard-batch3': {
+            totalQueries: 18,
+            uniqueQueries: 12,
+            successRate: 100,
+            successCount: 12,
+            totalCount: 12,
+            failedRate: 0,
+            failedCount: 0,
+            blockedRate: 0,
+            blockedCount: 0,
+            timeoutRate: 0.3,
+            p50Baseline: 880,
+            p50E6data: 320,
+            p50Speedup: '2.8x',
+            p95Baseline: 2600,
+            p95E6data: 850,
+            p95Speedup: '3.1x',
+            p95ConcBaseline: 5200,
+            p95ConcE6data: 1400,
+            p95ConcSpeedup: '3.7x',
+            correctnessRate: 100,
+            correctnessCount: 12,
+            costBaseline: 420,
+            costE6data: 195,
+            costSavingsPercent: 54,
+            costSavingsAmount: 225,
+            bucketData: [6, 18, 12, 1, 1, 1, 9, 9, 0],
+            comparisonData: [12, 0, 0, 0],
+            latencyData: [
+                { p: 'p50', latency: 320, speedup: '2.8x' },
+                { p: 'p75', latency: 580, speedup: '2.5x' },
+                { p: 'p90', latency: 720, speedup: '2.9x' },
+                { p: 'p95', latency: 850, speedup: '3.1x' },
+                { p: 'p99', latency: 1700, speedup: '2.7x' }
+            ]
+        },
+        'adhoc-batch1': {
+            totalQueries: 12,
+            uniqueQueries: 8,
+            successRate: 87,
+            successCount: 7,
+            totalCount: 8,
+            failedRate: 13,
+            failedCount: 1,
+            blockedRate: 0,
+            blockedCount: 0,
+            timeoutRate: 1.5,
+            p50Baseline: 1950,
+            p50E6data: 780,
+            p50Speedup: '2.5x',
+            p95Baseline: 7500,
+            p95E6data: 2600,
+            p95Speedup: '2.9x',
+            p95ConcBaseline: 12500,
+            p95ConcE6data: 3400,
+            p95ConcSpeedup: '3.7x',
+            correctnessRate: 87,
+            correctnessCount: 7,
+            costBaseline: 320,
+            costE6data: 165,
+            costSavingsPercent: 48,
+            costSavingsAmount: 155,
+            bucketData: [4, 12, 8, 1, 1, 0, 6, 5, 1],
+            comparisonData: [7, 1, 0, 0],
+            latencyData: [
+                { p: 'p50', latency: 780, speedup: '2.5x' },
+                { p: 'p75', latency: 1400, speedup: '2.1x' },
+                { p: 'p90', latency: 2100, speedup: '2.7x' },
+                { p: 'p95', latency: 2600, speedup: '2.9x' },
+                { p: 'p99', latency: 5100, speedup: '2.2x' }
+            ]
+        },
+        'aiml-batch1': {
+            totalQueries: 6,
+            uniqueQueries: 4,
+            successRate: 75,
+            successCount: 3,
+            totalCount: 4,
+            failedRate: 25,
+            failedCount: 1,
+            blockedRate: 0,
+            blockedCount: 0,
+            timeoutRate: 2.5,
+            p50Baseline: 3400,
+            p50E6data: 980,
+            p50Speedup: '3.5x',
+            p95Baseline: 10200,
+            p95E6data: 2900,
+            p95Speedup: '3.5x',
+            p95ConcBaseline: 15500,
+            p95ConcE6data: 3900,
+            p95ConcSpeedup: '4.0x',
+            correctnessRate: 75,
+            correctnessCount: 3,
+            costBaseline: 280,
+            costE6data: 125,
+            costSavingsPercent: 55,
+            costSavingsAmount: 155,
+            bucketData: [2, 6, 4, 0, 0, 0, 4, 3, 1],
+            comparisonData: [3, 0, 0, 1],
+            latencyData: [
+                { p: 'p50', latency: 980, speedup: '3.5x' },
+                { p: 'p75', latency: 1900, speedup: '3.2x' },
+                { p: 'p90', latency: 2500, speedup: '3.4x' },
+                { p: 'p95', latency: 2900, speedup: '3.5x' },
+                { p: 'p99', latency: 5400, speedup: '2.9x' }
+            ]
+        }
+    };
+
+    // Get default data for combinations not explicitly defined
+    function getData(casetype, batch) {
+        const key = `${casetype}-${batch}`;
+        if (mockData[key]) return mockData[key];
+        
+        // Try casetype-all
+        const casetypeKey = `${casetype}-all`;
+        if (mockData[casetypeKey]) return mockData[casetypeKey];
+        
+        // Default to all-all
+        return mockData['all-all'];
+    }
+
+    // Format number with commas
+    function formatNumber(num) {
+        return num.toLocaleString();
+    }
+
+    // Update dashboard with new data
+    function updateDashboard(data) {
+        // Update run info cards
+        document.querySelectorAll('.run-info-value')[3].textContent = `${data.totalQueries} queries`;
+        document.querySelectorAll('.run-info-value')[4].textContent = `${data.uniqueQueries} queries`;
+
+        // Update KPI tiles
+        const kpiTiles = document.querySelectorAll('.kpi-tile');
+        
+        // Success Rate tile
+        kpiTiles[0].querySelector('.kpi-value').textContent = `${data.successRate}%`;
+        kpiTiles[0].querySelector('.kpi-detail').textContent = `${data.successCount} of ${data.totalCount} queries passed`;
+        kpiTiles[0].querySelector('.kpi-bar-fill').style.width = `${data.successRate}%`;
+
+        // Failed Queries tile
+        kpiTiles[1].querySelector('.kpi-value').textContent = `${data.failedRate}%`;
+        kpiTiles[1].querySelector('.kpi-detail').textContent = `${data.failedCount} queries failed (e6data issues)`;
+        kpiTiles[1].querySelector('.kpi-bar-fill').style.width = `${data.failedRate}%`;
+
+        // Timeout Rate tile
+        kpiTiles[2].querySelector('.kpi-value').textContent = `${data.timeoutRate}%`;
+
+        // p50 Latency tile
+        const p50Tile = kpiTiles[3];
+        p50Tile.querySelectorAll('.comparison-value')[0].textContent = `${formatNumber(data.p50Baseline)}ms`;
+        p50Tile.querySelectorAll('.comparison-value')[1].textContent = `${formatNumber(data.p50E6data)}ms`;
+        p50Tile.querySelector('.kpi-speedup').innerHTML = `
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
+                <polyline points="17 6 23 6 23 12"></polyline>
+            </svg>
+            ${data.p50Speedup} faster`;
+
+        // p95 Latency tile
+        const p95Tile = kpiTiles[4];
+        p95Tile.querySelectorAll('.comparison-value')[0].textContent = `${formatNumber(data.p95Baseline)}ms`;
+        p95Tile.querySelectorAll('.comparison-value')[1].textContent = `${formatNumber(data.p95E6data)}ms`;
+        p95Tile.querySelector('.kpi-speedup').innerHTML = `
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
+                <polyline points="17 6 23 6 23 12"></polyline>
+            </svg>
+            ${data.p95Speedup} faster`;
+
+        // p95 at Concurrency tile
+        const p95ConcTile = kpiTiles[5];
+        p95ConcTile.querySelectorAll('.comparison-value')[0].textContent = `${formatNumber(data.p95ConcBaseline)}ms`;
+        p95ConcTile.querySelectorAll('.comparison-value')[1].textContent = `${formatNumber(data.p95ConcE6data)}ms`;
+        p95ConcTile.querySelector('.kpi-speedup').innerHTML = `
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
+                <polyline points="17 6 23 6 23 12"></polyline>
+            </svg>
+            ${data.p95ConcSpeedup} faster`;
+
+        // Correctness tile
+        kpiTiles[6].querySelector('.kpi-value').textContent = `${data.correctnessRate}%`;
+        kpiTiles[6].querySelector('.kpi-detail').textContent = `${data.correctnessCount} of ${data.totalCount} queries validated`;
+        kpiTiles[6].querySelector('.kpi-bar-fill').style.width = `${data.correctnessRate}%`;
+
+        // Update Query Bucket Summary table
+        const bucketTable = document.querySelector('.table-card:first-child tbody');
+        const bucketRows = bucketTable.querySelectorAll('tr');
+        // Row 0: Total Queries, Row 1: Total SELECT Queries, Row 2: Unique SELECT Queries
+        if (bucketRows[0]) bucketRows[0].querySelectorAll('td')[2].textContent = data.bucketData[0] || 170;
+        if (bucketRows[1]) bucketRows[1].querySelectorAll('td')[2].textContent = data.bucketData[1] || 127;
+        if (bucketRows[2]) bucketRows[2].querySelectorAll('td')[2].textContent = data.bucketData[2] || 84;
+    }
+
+    // Event listeners for filters
+    document.addEventListener('DOMContentLoaded', function() {
+        const casetypeFilter = document.querySelectorAll('.filter-select')[0];
+
+        function handleFilterChange() {
+            const casetype = casetypeFilter.value;
+            const data = getData(casetype, 'all');
+            updateDashboard(data);
+        }
+
+        casetypeFilter.addEventListener('change', handleFilterChange);
+    });
+</script>
+</html>

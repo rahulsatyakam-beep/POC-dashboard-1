@@ -1,0 +1,3112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>e6data POC Dashboard - Sequential Runs</title>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #0a0e14;
+            --bg-secondary: #121820;
+            --bg-tertiary: #1a222d;
+            --bg-card: #161d27;
+            --border-color: #2a3544;
+            --text-primary: #f0f4f8;
+            --text-secondary: #8b98a8;
+            --text-muted: #5a6878;
+            --accent-cyan: #00d4ff;
+            --accent-cyan-dim: rgba(0, 212, 255, 0.15);
+            --accent-green: #00e676;
+            --accent-green-dim: rgba(0, 230, 118, 0.15);
+            --accent-orange: #ff9100;
+            --accent-orange-dim: rgba(255, 145, 0, 0.15);
+            --accent-red: #ff5252;
+            --accent-red-dim: rgba(255, 82, 82, 0.15);
+            --accent-purple: #b388ff;
+            --accent-purple-dim: rgba(179, 136, 255, 0.15);
+            --gradient-glow: linear-gradient(135deg, rgba(0, 212, 255, 0.1) 0%, rgba(179, 136, 255, 0.05) 100%);
+        }
+
+        body {
+            font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            line-height: 1.5;
+        }
+
+        /* Header Strip */
+        .header-strip {
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border-color);
+            padding: 0;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 32px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo-mark {
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, var(--accent-cyan) 0%, var(--accent-purple) 100%);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'IBM Plex Mono', monospace;
+            font-weight: 700;
+            font-size: 14px;
+            color: var(--bg-primary);
+        }
+
+        .logo-text {
+            font-weight: 600;
+            font-size: 18px;
+            color: var(--text-primary);
+        }
+
+        .logo-text span {
+            color: var(--accent-cyan);
+        }
+
+        .poc-info {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding-left: 24px;
+            border-left: 1px solid var(--border-color);
+        }
+
+        .poc-name {
+            font-size: 15px;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        .poc-env {
+            font-size: 12px;
+            font-family: 'IBM Plex Mono', monospace;
+            color: var(--text-muted);
+            background: var(--bg-tertiary);
+            padding: 4px 10px;
+            border-radius: 4px;
+        }
+
+        .deployment-mode {
+            font-size: 11px;
+            font-family: 'IBM Plex Mono', monospace;
+            font-weight: 500;
+            color: var(--accent-purple);
+            background: var(--accent-purple-dim);
+            padding: 4px 10px;
+            border-radius: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stage-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            background: var(--accent-cyan-dim);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--accent-cyan);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stage-badge::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            background: var(--accent-cyan);
+            border-radius: 50%;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .last-updated {
+            font-size: 12px;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .last-updated svg {
+            width: 14px;
+            height: 14px;
+            opacity: 0.6;
+        }
+
+        .customer-select {
+            position: relative;
+        }
+
+        .customer-select select {
+            appearance: none;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 10px 40px 10px 14px;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-primary);
+            cursor: pointer;
+            min-width: 180px;
+            transition: all 0.2s ease;
+        }
+
+        .customer-select select:hover {
+            border-color: var(--accent-cyan);
+        }
+
+        .customer-select select:focus {
+            outline: none;
+            border-color: var(--accent-cyan);
+            box-shadow: 0 0 0 3px var(--accent-cyan-dim);
+        }
+
+        .customer-select::after {
+            content: '';
+            position: absolute;
+            right: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 0;
+            height: 0;
+            border-left: 5px solid transparent;
+            border-right: 5px solid transparent;
+            border-top: 5px solid var(--text-secondary);
+            pointer-events: none;
+        }
+
+        /* Filters Bar */
+        .filters-bar {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 12px 32px;
+            background: var(--bg-tertiary);
+            overflow-x: auto;
+        }
+
+        .filter-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .filter-label {
+            font-size: 11px;
+            font-weight: 500;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .filter-select {
+            appearance: none;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 8px 30px 8px 12px;
+            font-family: inherit;
+            font-size: 12px;
+            color: var(--text-primary);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='%238b98a8' d='M5 6L0 0h10z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 10px center;
+        }
+
+        .filter-select:hover {
+            border-color: var(--text-secondary);
+        }
+
+        .filter-select:focus {
+            outline: none;
+            border-color: var(--accent-cyan);
+        }
+
+        .filter-input {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 8px 12px;
+            font-family: inherit;
+            font-size: 12px;
+            color: var(--text-primary);
+            transition: all 0.2s ease;
+        }
+
+        .filter-input:focus {
+            outline: none;
+            border-color: var(--accent-cyan);
+        }
+
+        .filter-static {
+            display: inline-flex;
+            align-items: center;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 8px 12px;
+            font-size: 12px;
+            color: var(--text-primary);
+        }
+
+        .filter-divider {
+            width: 1px;
+            height: 24px;
+            background: var(--border-color);
+            flex-shrink: 0;
+        }
+
+        /* Navigation */
+        .nav-container {
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .nav-tabs {
+            display: flex;
+            padding: 0 32px;
+            gap: 0;
+            overflow-x: auto;
+        }
+
+        .nav-tab {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 16px 24px;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            text-decoration: none;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+            position: relative;
+        }
+
+        .nav-tab:hover {
+            color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .nav-tab.active {
+            color: var(--accent-cyan);
+            border-bottom-color: var(--accent-cyan);
+        }
+
+        .nav-tab svg {
+            width: 16px;
+            height: 16px;
+            opacity: 0.7;
+        }
+
+        .nav-tab.active svg {
+            opacity: 1;
+        }
+
+        .nav-tab-badge {
+            font-size: 10px;
+            font-weight: 600;
+            padding: 2px 6px;
+            background: var(--accent-orange-dim);
+            color: var(--accent-orange);
+            border-radius: 10px;
+        }
+
+        /* Main Content Area */
+        .main-content {
+            padding: 32px;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        /* Page Title */
+        .page-header {
+            margin-bottom: 32px;
+        }
+
+        .page-title {
+            font-size: 24px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+        }
+
+        .page-subtitle {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        /* Run Info Strip */
+        .run-info-strip {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 32px;
+            flex-wrap: wrap;
+        }
+
+        .run-info-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 14px 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .run-info-icon {
+            width: 36px;
+            height: 36px;
+            background: var(--accent-cyan-dim);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .run-info-icon svg {
+            width: 18px;
+            height: 18px;
+            color: var(--accent-cyan);
+        }
+
+        .run-info-icon.green {
+            background: var(--accent-green-dim);
+        }
+
+        .run-info-icon.green svg {
+            color: var(--accent-green);
+        }
+
+        .run-info-icon.orange {
+            background: var(--accent-orange-dim);
+        }
+
+        .run-info-icon.orange svg {
+            color: var(--accent-orange);
+        }
+
+        .run-info-icon.purple {
+            background: var(--accent-purple-dim);
+        }
+
+        .run-info-icon.purple svg {
+            color: var(--accent-purple);
+        }
+
+        .run-info-content {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .run-info-label {
+            font-size: 11px;
+            font-weight: 500;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .run-info-value {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        /* Section Title */
+        .section-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .section-title::before {
+            content: '';
+            width: 3px;
+            height: 18px;
+            background: var(--accent-cyan);
+            border-radius: 2px;
+        }
+
+        .section-subtitle {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-top: -16px;
+            margin-bottom: 20px;
+            padding-left: 13px;
+        }
+
+        .internal-badge {
+            font-size: 10px;
+            font-weight: 600;
+            padding: 3px 8px;
+            background: var(--accent-purple-dim);
+            color: var(--accent-purple);
+            border-radius: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Charts Grid */
+        .charts-row {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 24px;
+            margin-bottom: 32px;
+        }
+
+        .chart-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 24px;
+        }
+
+        .chart-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+
+        .chart-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .chart-container {
+            position: relative;
+            height: 280px;
+        }
+
+        /* Outcome Summary Tiles */
+        .outcome-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+
+        .outcome-tile {
+            background: var(--bg-tertiary);
+            border-radius: 8px;
+            padding: 16px;
+            text-align: center;
+        }
+
+        .outcome-value {
+            font-size: 28px;
+            font-weight: 700;
+            font-family: 'IBM Plex Mono', monospace;
+            line-height: 1;
+            margin-bottom: 4px;
+        }
+
+        .outcome-value.success { color: var(--accent-green); }
+        .outcome-value.error { color: var(--accent-red); }
+        .outcome-value.warning { color: var(--accent-orange); }
+        .outcome-value.info { color: var(--accent-cyan); }
+
+        .outcome-label {
+            font-size: 11px;
+            font-weight: 500;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .outcome-tile.highlight {
+            background: var(--accent-green-dim);
+            border: 1px solid rgba(0, 230, 118, 0.2);
+        }
+
+        /* Tables Section */
+        .tables-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-bottom: 32px;
+        }
+
+        .latency-tables-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 24px;
+            margin-bottom: 32px;
+        }
+
+        .table-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 24px;
+        }
+
+        .table-card.full-width {
+            grid-column: span 2;
+        }
+
+        .table-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+
+        .table-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .table-title .icon {
+            width: 18px;
+            height: 18px;
+        }
+
+        .table-title .icon.green { color: var(--accent-green); }
+        .table-title .icon.red { color: var(--accent-red); }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .data-table th {
+            text-align: left;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--border-color);
+            background: var(--bg-tertiary);
+        }
+
+        .data-table th:first-child {
+            border-radius: 6px 0 0 6px;
+        }
+
+        .data-table th:last-child {
+            border-radius: 0 6px 6px 0;
+            text-align: right;
+        }
+
+        .data-table td {
+            padding: 12px;
+            font-size: 13px;
+            color: var(--text-primary);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .data-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .data-table td.number {
+            font-family: 'IBM Plex Mono', monospace;
+            font-weight: 500;
+            text-align: right;
+        }
+
+        .data-table td.success { color: var(--accent-green); }
+        .data-table td.warning { color: var(--accent-orange); }
+        .data-table td.error { color: var(--accent-red); }
+
+        .query-name {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 12px;
+            color: var(--accent-cyan);
+        }
+
+        .speedup-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+            font-family: 'IBM Plex Mono', monospace;
+        }
+
+        .speedup-badge.positive {
+            background: var(--accent-green-dim);
+            color: var(--accent-green);
+        }
+
+        .speedup-badge.negative {
+            background: var(--accent-red-dim);
+            color: var(--accent-red);
+        }
+
+        .speedup-badge svg {
+            width: 12px;
+            height: 12px;
+        }
+
+
+        /* Status Badge */
+        .status-badge {
+            font-size: 10px;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .status-badge.pass {
+            background: var(--accent-green-dim);
+            color: var(--accent-green);
+        }
+
+        .status-badge.fail {
+            background: var(--accent-red-dim);
+            color: var(--accent-red);
+        }
+
+        .status-badge.blocked {
+            background: var(--accent-orange-dim);
+            color: var(--accent-orange);
+        }
+
+        .grafana-link {
+            text-decoration: none;
+            font-size: 13px;
+            color: var(--accent-cyan);
+            opacity: 0.8;
+            transition: opacity 0.2s ease;
+        }
+
+        .grafana-link:hover {
+            opacity: 1;
+            text-decoration: underline;
+        }
+
+        td.muted {
+            color: var(--text-muted);
+            font-style: italic;
+        }
+
+        td.error {
+            color: var(--accent-red);
+            font-size: 12px;
+            max-width: 200px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        #execStatusTable {
+            font-size: 13px;
+        }
+
+        #execStatusTable th {
+            white-space: nowrap;
+            font-size: 12px;
+        }
+
+        #execStatusTable code {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 11px;
+            background: var(--bg-tertiary);
+            padding: 2px 6px;
+            border-radius: 4px;
+            color: var(--text-secondary);
+        }
+
+        .exec-status-card {
+            overflow-x: auto;
+        }
+
+        /* Trend Chart */
+        .trend-section {
+            margin-bottom: 32px;
+        }
+
+        .trend-chart-container {
+            height: 300px;
+        }
+
+        /* Failures Section */
+        .failures-section {
+            margin-bottom: 32px;
+        }
+
+        .failure-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .failure-engine {
+            font-size: 10px;
+            font-weight: 600;
+            padding: 3px 8px;
+            border-radius: 10px;
+            text-transform: uppercase;
+        }
+
+        .failure-engine.e6data {
+            background: var(--accent-cyan-dim);
+            color: var(--accent-cyan);
+        }
+
+        .failure-engine.baseline {
+            background: var(--bg-tertiary);
+            color: var(--text-secondary);
+        }
+
+        .failure-engine.both {
+            background: var(--accent-red-dim);
+            color: var(--accent-red);
+        }
+
+        .failure-type {
+            font-size: 10px;
+            padding: 3px 8px;
+            border-radius: 10px;
+            background: var(--bg-tertiary);
+            color: var(--text-secondary);
+        }
+
+        .owner-badge {
+            font-size: 10px;
+            font-weight: 600;
+            padding: 3px 8px;
+            border-radius: 10px;
+        }
+
+        .owner-badge.customer {
+            background: var(--accent-orange-dim);
+            color: var(--accent-orange);
+        }
+
+        .owner-badge.e6data {
+            background: var(--accent-cyan-dim);
+            color: var(--accent-cyan);
+        }
+
+        .action-link {
+            font-size: 12px;
+            color: var(--accent-cyan);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .action-link:hover {
+            text-decoration: underline;
+        }
+
+        .action-link svg {
+            width: 12px;
+            height: 12px;
+        }
+
+        /* Scrollbar Styling */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-primary);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--text-muted);
+        }
+
+        /* Table Filter Controls */
+        .table-filters {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 16px 20px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-bottom: none;
+            border-radius: 12px 12px 0 0;
+            margin-bottom: 0;
+            flex-wrap: wrap;
+        }
+
+        .table-filter-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .table-filter-label {
+            font-size: 11px;
+            font-weight: 500;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .table-filter-select {
+            appearance: none;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 8px 32px 8px 12px;
+            font-family: inherit;
+            font-size: 12px;
+            color: var(--text-primary);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='%238b98a8' d='M5 6L0 0h10z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 10px center;
+            min-width: 120px;
+        }
+
+        .table-filter-select:hover {
+            border-color: var(--accent-cyan);
+        }
+
+        .table-filter-select:focus {
+            outline: none;
+            border-color: var(--accent-cyan);
+            box-shadow: 0 0 0 2px var(--accent-cyan-dim);
+        }
+
+        .table-sort-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-left: auto;
+        }
+
+        .sort-direction-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .sort-direction-btn:hover {
+            border-color: var(--accent-cyan);
+            background: var(--accent-cyan-dim);
+        }
+
+        .sort-direction-btn svg {
+            width: 16px;
+            height: 16px;
+            color: var(--text-secondary);
+        }
+
+        .sort-direction-btn.asc svg {
+            color: var(--accent-cyan);
+        }
+
+        .sort-direction-btn.desc svg {
+            color: var(--accent-cyan);
+            transform: rotate(180deg);
+        }
+
+        .table-filter-results {
+            font-size: 12px;
+            color: var(--text-muted);
+            padding-left: 16px;
+            border-left: 1px solid var(--border-color);
+        }
+
+        .table-filter-results span {
+            font-weight: 600;
+            color: var(--accent-cyan);
+        }
+
+        /* Sortable column headers */
+        .data-table th.sortable {
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.2s ease;
+        }
+
+        .data-table th.sortable:hover {
+            color: var(--accent-cyan);
+        }
+
+        .data-table th.sortable::after {
+            content: '';
+            display: inline-block;
+            width: 0;
+            height: 0;
+            margin-left: 6px;
+            vertical-align: middle;
+            border-left: 4px solid transparent;
+            border-right: 4px solid transparent;
+            border-bottom: 4px solid var(--text-muted);
+            opacity: 0.3;
+        }
+
+        .data-table th.sortable.asc::after {
+            border-bottom: 4px solid var(--accent-cyan);
+            opacity: 1;
+        }
+
+        .data-table th.sortable.desc::after {
+            border-bottom: none;
+            border-top: 4px solid var(--accent-cyan);
+            opacity: 1;
+        }
+
+        /* Table card when filters are present */
+        .failures-section .table-card.full-width {
+            border-radius: 0 0 12px 12px;
+            margin-top: 0;
+        }
+
+        /* Hidden rows */
+        .data-table tr.hidden {
+            display: none;
+        }
+
+        /* No results message */
+        .no-results-row td {
+            text-align: center;
+            padding: 32px;
+            color: var(--text-muted);
+            font-style: italic;
+        }
+
+        /* Exec status table card */
+        .exec-status-card {
+            border-radius: 0 0 12px 12px;
+        }
+
+        /* Responsive */
+        @media (max-width: 1200px) {
+            .charts-row {
+                grid-template-columns: 1fr;
+            }
+            .tables-row {
+                grid-template-columns: 1fr;
+            }
+            .table-card.full-width {
+                grid-column: span 1;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header Strip -->
+    <header class="header-strip">
+        <div class="header-top">
+            <div class="header-left">
+                <div class="logo">
+                    <div class="logo-mark">e6</div>
+                    <div class="logo-text">e6<span>data</span></div>
+                </div>
+                <div class="poc-info">
+                    <span class="poc-name">Freshworks – POC</span>
+                    <span class="poc-env">US-EAST-1</span>
+                    <span class="deployment-mode">Serverless</span>
+                    <span class="stage-badge">Meet Success Criterion</span>
+                </div>
+            </div>
+            <div class="header-right">
+                <div class="last-updated">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <polyline points="12 6 12 12 16 14"></polyline>
+                    </svg>
+                    Last updated: Jan 13, 2026 at 14:32 IST
+                </div>
+                <div class="customer-select">
+                    <select>
+                        <option value="freshworks" selected>Freshworks</option>
+                        <option value="cisco">Cisco</option>
+                        <option value="condenast">Condé Nast</option>
+                        <option value="acme">Acme Retail</option>
+                        <option value="techcorp">TechCorp Inc</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filters Bar -->
+        <div class="filters-bar">
+            <div class="filter-group">
+                <span class="filter-label">Sequential Run</span>
+                <select class="filter-select" id="sequentialRunFilter">
+                    <option value="R147-24Dec25" selected>R147-24Dec25</option>
+                    <option value="R142-20Dec25">R142-20Dec25</option>
+                    <option value="R138-15Dec25">R138-15Dec25</option>
+                    <option value="R131-10Dec25">R131-10Dec25</option>
+                </select>
+            </div>
+            <div class="filter-divider"></div>
+            <div class="filter-group">
+                <span class="filter-label">Query Casetype</span>
+                <select class="filter-select" id="casetypeFilter">
+                    <option value="all">All Types</option>
+                    <option value="dashboard" selected>Dashboard</option>
+                    <option value="adhoc">Ad-hoc</option>
+                    <option value="aiml">AI-ML</option>
+                </select>
+            </div>
+            <div class="filter-divider"></div>
+            <div class="filter-group">
+                <span class="filter-label">Query Batch</span>
+                <select class="filter-select">
+                    <option value="all">All Batches</option>
+                    <option value="batch1" selected>Batch 1</option>
+                    <option value="batch2">Batch 2</option>
+                    <option value="batch3">Batch 3</option>
+                </select>
+            </div>
+            <div class="filter-divider"></div>
+            <div class="filter-group">
+                <span class="filter-label">Baseline Engine</span>
+                <div class="filter-static">Databricks</div>
+            </div>
+            <div class="filter-divider"></div>
+            <div class="filter-group">
+                <span class="filter-label">Environment</span>
+                <select class="filter-select">
+                    <option value="staging">Staging</option>
+                    <option value="preprod" selected>Pre-Prod</option>
+                    <option value="prod">Production</option>
+                </select>
+            </div>
+        </div>
+    </header>
+
+    <!-- Navigation -->
+    <nav class="nav-container">
+        <div class="nav-tabs">
+            <a href="index.html" class="nav-tab">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="7" height="7"></rect>
+                    <rect x="14" y="3" width="7" height="7"></rect>
+                    <rect x="14" y="14" width="7" height="7"></rect>
+                    <rect x="3" y="14" width="7" height="7"></rect>
+                </svg>
+                Executive Scorecard
+            </a>
+            <a href="sequential.html" class="nav-tab active">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+                </svg>
+                Sequential Runs
+            </a>
+            <a href="concurrency.html" class="nav-tab">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="20" x2="18" y2="10"></line>
+                    <line x1="12" y1="20" x2="12" y2="4"></line>
+                    <line x1="6" y1="20" x2="6" y2="14"></line>
+                </svg>
+                Concurrency & Scale
+                <span class="nav-tab-badge">New</span>
+            </a>
+            <a href="soak.html" class="nav-tab">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48l2.83 2.83M2 12h4m12 0h4M4.93 19.07l2.83-2.83m8.48-8.48l2.83-2.83"></path>
+                </svg>
+                Soak Runs (24h)
+            </a>
+            <a href="#" class="nav-tab">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="12" y1="1" x2="12" y2="23"></line>
+                    <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+                </svg>
+                Cost Analysis
+            </a>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <div class="page-header">
+            <h1 class="page-title">Sequential Runs</h1>
+            <p class="page-subtitle">Query-by-query performance analysis and comparison against baseline</p>
+        </div>
+
+        <!-- Run Info Strip -->
+        <div class="run-info-strip">
+            <div class="run-info-card">
+                <div class="run-info-icon">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M20 7h-7M14 17H4M20 17H8M4 7h6"></path>
+                    </svg>
+                </div>
+                <div class="run-info-content">
+                    <span class="run-info-label">Total Queries</span>
+                    <span class="run-info-value">50 queries</span>
+                </div>
+            </div>
+            <div class="run-info-card">
+                <div class="run-info-icon green">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                        <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                    </svg>
+                </div>
+                <div class="run-info-content">
+                    <span class="run-info-label">Total Queries Success</span>
+                    <span class="run-info-value">46 queries</span>
+                </div>
+            </div>
+            <div class="run-info-card">
+                <div class="run-info-icon orange">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="12" y1="8" x2="12" y2="12"></line>
+                        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                    </svg>
+                </div>
+                <div class="run-info-content">
+                    <span class="run-info-label">Total Queries Failed</span>
+                    <span class="run-info-value">4 queries</span>
+                </div>
+            </div>
+            <div class="run-info-card">
+                <div class="run-info-icon green">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                        <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                    </svg>
+                </div>
+                <div class="run-info-content">
+                    <span class="run-info-label">Success Rate</span>
+                    <span class="run-info-value">92%</span>
+                </div>
+            </div>
+            <div class="run-info-card">
+                <div class="run-info-icon orange">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="12" y1="8" x2="12" y2="12"></line>
+                        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                    </svg>
+                </div>
+                <div class="run-info-content">
+                    <span class="run-info-label">Failure Rate</span>
+                    <span class="run-info-value">8%</span>
+                </div>
+            </div>
+        </div>
+
+        <h2 class="section-title">Latency Percentiles</h2>
+        <p class="section-subtitle">Planning, execution, and elapsed time percentiles for the selected run</p>
+        <div class="latency-tables-row">
+            <div class="table-card">
+                <div class="table-header">
+                    <h3 class="table-title">Compilation Time (ms) - Percentiles</h3>
+                </div>
+                <table class="data-table" id="planningLatencyTable">
+                    <thead>
+                        <tr>
+                            <th>Metric</th>
+                            <th>Total (Sum)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>p50</td>
+                            <td class="number">44ms</td>
+                        </tr>
+                        <tr>
+                            <td>p75</td>
+                            <td class="number">51ms</td>
+                        </tr>
+                        <tr>
+                            <td>p90</td>
+                            <td class="number">58ms</td>
+                        </tr>
+                        <tr>
+                            <td>p95</td>
+                            <td class="number">67ms</td>
+                        </tr>
+                        <tr>
+                            <td>p99</td>
+                            <td class="number">99ms</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="table-card">
+                <div class="table-header">
+                    <h3 class="table-title">Execution Time (ms) - Percentiles</h3>
+                </div>
+                <table class="data-table" id="executionLatencyTable">
+                    <thead>
+                        <tr>
+                            <th>Metric</th>
+                            <th>Total (Sum)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>p50</td>
+                            <td class="number">2,278ms</td>
+                        </tr>
+                        <tr>
+                            <td>p75</td>
+                            <td class="number">2,667ms</td>
+                        </tr>
+                        <tr>
+                            <td>p90</td>
+                            <td class="number">3,930ms</td>
+                        </tr>
+                        <tr>
+                            <td>p95</td>
+                            <td class="number">5,970ms</td>
+                        </tr>
+                        <tr>
+                            <td>p99</td>
+                            <td class="number">12,455ms</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="table-card">
+                <div class="table-header">
+                    <h3 class="table-title">Client Perceived Time (ms) - Percentiles</h3>
+                </div>
+                <table class="data-table" id="elapsedLatencyTable">
+                    <thead>
+                        <tr>
+                            <th>Metric</th>
+                            <th>Total (Sum)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>p50</td>
+                            <td class="number">2,528ms</td>
+                        </tr>
+                        <tr>
+                            <td>p75</td>
+                            <td class="number">2,905ms</td>
+                        </tr>
+                        <tr>
+                            <td>p90</td>
+                            <td class="number">4,206ms</td>
+                        </tr>
+                        <tr>
+                            <td>p95</td>
+                            <td class="number">6,297ms</td>
+                        </tr>
+                        <tr>
+                            <td>p99</td>
+                            <td class="number">12,887ms</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <h2 class="section-title">Error Bucketing</h2>
+        <p class="section-subtitle">Grouped error classifications for the selected run</p>
+        <div class="table-card" style="margin: 0 0 32px;">
+            <div class="table-header">
+                <h3 class="table-title">Error Bucketing</h3>
+            </div>
+            <table class="data-table" id="errorBucketingTable">
+                <thead>
+                    <tr>
+                        <th style="text-align: center; width: 60px;">S.No</th>
+                        <th>Error Classification</th>
+                        <th style="text-align: right;">Count</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td style="text-align: center;">1</td>
+                        <td>Timeout</td>
+                        <td class="number" style="text-align: right;">4</td>
+                    </tr>
+                    <tr>
+                        <td style="text-align: center;">2</td>
+                        <td>Resource Exhaustion</td>
+                        <td class="number" style="text-align: right;">3</td>
+                    </tr>
+                    <tr>
+                        <td style="text-align: center;">3</td>
+                        <td>SQL Syntax Error</td>
+                        <td class="number" style="text-align: right;">2</td>
+                    </tr>
+                    <tr>
+                        <td style="text-align: center;">4</td>
+                        <td>Data Access</td>
+                        <td class="number" style="text-align: right;">1</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Section A: Speedup Distribution -->
+        <div class="charts-row">
+            <!-- Speedup Distribution Chart -->
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3 class="chart-title">Speedup Distribution</h3>
+                    <span class="internal-badge">Internal View</span>
+                </div>
+                <div class="chart-container">
+                    <canvas id="speedupChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section B: Top Improvements + Worst Cases -->
+        <h2 class="section-title">Top Improvements & Worst Cases</h2>
+        <div class="tables-row">
+            <!-- Top 10 Best Performing -->
+            <div class="table-card">
+                <div class="table-header">
+                    <h3 class="table-title">
+                        <svg class="icon green" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
+                            <polyline points="17 6 23 6 23 12"></polyline>
+                        </svg>
+                        Top 10 Best Performing
+                    </h3>
+                </div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Query ID</th>
+                            <th>Query</th>
+                            <th>Baseline</th>
+                            <th>e6data</th>
+                            <th style="text-align: right;">Speedup</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="number">Q001</td>
+                            <td><span class="query-name">dashboard_sales_daily</span></td>
+                            <td class="number">12,450ms</td>
+                            <td class="number">980ms</td>
+                            <td class="number"><span class="speedup-badge positive"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="18 15 12 9 6 15"></polyline></svg>12.7x</span></td>
+                        </tr>
+                        <tr>
+                            <td class="number">Q002</td>
+                            <td><span class="query-name">agg_monthly_revenue</span></td>
+                            <td class="number">8,920ms</td>
+                            <td class="number">890ms</td>
+                            <td class="number"><span class="speedup-badge positive"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="18 15 12 9 6 15"></polyline></svg>10.0x</span></td>
+                        </tr>
+                        <tr>
+                            <td class="number">Q003</td>
+                            <td><span class="query-name">user_cohort_analysis</span></td>
+                            <td class="number">15,200ms</td>
+                            <td class="number">1,720ms</td>
+                            <td class="number"><span class="speedup-badge positive"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="18 15 12 9 6 15"></polyline></svg>8.8x</span></td>
+                        </tr>
+                        <tr>
+                            <td class="number">Q004</td>
+                            <td><span class="query-name">product_inventory_join</span></td>
+                            <td class="number">6,340ms</td>
+                            <td class="number">780ms</td>
+                            <td class="number"><span class="speedup-badge positive"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="18 15 12 9 6 15"></polyline></svg>8.1x</span></td>
+                        </tr>
+                        <tr>
+                            <td class="number">Q005</td>
+                            <td><span class="query-name">customer_ltv_calc</span></td>
+                            <td class="number">9,100ms</td>
+                            <td class="number">1,180ms</td>
+                            <td class="number"><span class="speedup-badge positive"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="18 15 12 9 6 15"></polyline></svg>7.7x</span></td>
+                        </tr>
+                        <tr>
+                            <td class="number">Q006</td>
+                            <td><span class="query-name">funnel_conversion_rate</span></td>
+                            <td class="number">4,560ms</td>
+                            <td class="number">620ms</td>
+                            <td class="number"><span class="speedup-badge positive"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="18 15 12 9 6 15"></polyline></svg>7.4x</span></td>
+                        </tr>
+                        <tr>
+                            <td class="number">Q007</td>
+                            <td><span class="query-name">session_duration_avg</span></td>
+                            <td class="number">3,890ms</td>
+                            <td class="number">580ms</td>
+                            <td class="number"><span class="speedup-badge positive"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="18 15 12 9 6 15"></polyline></svg>6.7x</span></td>
+                        </tr>
+                        <tr>
+                            <td class="number">Q008</td>
+                            <td><span class="query-name">order_fulfillment_time</span></td>
+                            <td class="number">5,120ms</td>
+                            <td class="number">820ms</td>
+                            <td class="number"><span class="speedup-badge positive"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="18 15 12 9 6 15"></polyline></svg>6.2x</span></td>
+                        </tr>
+                        <tr>
+                            <td class="number">Q009</td>
+                            <td><span class="query-name">revenue_by_region</span></td>
+                            <td class="number">2,780ms</td>
+                            <td class="number">480ms</td>
+                            <td class="number"><span class="speedup-badge positive"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="18 15 12 9 6 15"></polyline></svg>5.8x</span></td>
+                        </tr>
+                        <tr>
+                            <td class="number">Q010</td>
+                            <td><span class="query-name">active_users_daily</span></td>
+                            <td class="number">1,950ms</td>
+                            <td class="number">360ms</td>
+                            <td class="number"><span class="speedup-badge positive"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="18 15 12 9 6 15"></polyline></svg>5.4x</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Top 10 Worst Performing -->
+            <div class="table-card">
+                <div class="table-header">
+                    <h3 class="table-title">
+                        <svg class="icon red" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="23 18 13.5 8.5 8.5 13.5 1 6"></polyline>
+                            <polyline points="17 18 23 18 23 12"></polyline>
+                        </svg>
+                        Top 10 Worst Performing
+                    </h3>
+                </div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Query ID</th>
+                            <th>Query</th>
+                            <th>Baseline</th>
+                            <th>e6data</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="number">Q041</td>
+                            <td><span class="query-name">complex_window_func</span></td>
+                            <td class="number">2,100ms</td>
+                            <td class="number">2,850ms</td>
+                        </tr>
+                        <tr>
+                            <td class="number">Q042</td>
+                            <td><span class="query-name">large_cross_join</span></td>
+                            <td class="number">4,500ms</td>
+                            <td class="number">5,200ms</td>
+                        </tr>
+                        <tr>
+                            <td class="number">Q043</td>
+                            <td><span class="query-name">nested_subquery_deep</span></td>
+                            <td class="number">3,200ms</td>
+                            <td class="number">3,450ms</td>
+                        </tr>
+                        <tr>
+                            <td class="number">Q044</td>
+                            <td><span class="query-name">high_cardinality_grp</span></td>
+                            <td class="number">1,800ms</td>
+                            <td class="number">1,920ms</td>
+                        </tr>
+                        <tr>
+                            <td class="number">Q045</td>
+                            <td><span class="query-name">json_extract_heavy</span></td>
+                            <td class="number">980ms</td>
+                            <td class="number">1,050ms</td>
+                        </tr>
+                        <tr>
+                            <td class="number">Q046</td>
+                            <td><span class="query-name">union_all_tables</span></td>
+                            <td class="number">2,400ms</td>
+                            <td class="number">2,520ms</td>
+                        </tr>
+                        <tr>
+                            <td class="number">Q047</td>
+                            <td><span class="query-name">regex_filter_large</span></td>
+                            <td class="number">1,650ms</td>
+                            <td class="number">1,720ms</td>
+                        </tr>
+                        <tr>
+                            <td class="number">Q048</td>
+                            <td><span class="query-name">pivot_wide_table</span></td>
+                            <td class="number">890ms</td>
+                            <td class="number">920ms</td>
+                        </tr>
+                        <tr>
+                            <td class="number">Q049</td>
+                            <td><span class="query-name">lateral_view_explode</span></td>
+                            <td class="number">1,200ms</td>
+                            <td class="number">1,240ms</td>
+                        </tr>
+                        <tr>
+                            <td class="number">Q050</td>
+                            <td><span class="query-name">distinct_count_approx</span></td>
+                            <td class="number">560ms</td>
+                            <td class="number">580ms</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Query Execution Status Table -->
+        <h2 class="section-title">Query Execution Status</h2>
+        <p class="section-subtitle">Complete list of queries with execution times and status</p>
+        
+        <!-- Sort Controls for Query Execution Status -->
+        <div class="table-filters">
+            <div class="table-filter-group">
+                <label class="table-filter-label">Query Status</label>
+                <select class="table-filter-select" id="execStatusFilter">
+                    <option value="all">All</option>
+                    <option value="pass">Success</option>
+                    <option value="fail">Failed</option>
+                </select>
+            </div>
+            <div class="table-filter-group">
+                <label class="table-filter-label">Query Hash</label>
+                <input class="filter-input" id="execHashFilter" type="text" placeholder="e.g. a1b2c3" />
+            </div>
+            <div class="table-filter-group">
+                <label class="table-filter-label">Query ID</label>
+                <input class="filter-input" id="execIdFilter" type="text" placeholder="e.g. Q001" />
+            </div>
+            <div class="table-sort-group" style="margin-left: 0;">
+                <label class="table-filter-label">Sort By</label>
+                <select class="table-filter-select" id="execSortBySelect">
+                    <option value="queryid" selected>Query ID</option>
+                    <option value="query">Query</option>
+                    <option value="queue">Queue Time</option>
+                    <option value="parsing">Parsing Time</option>
+                    <option value="execution">Execution Time</option>
+                    <option value="elapsed">Elapsed Time</option>
+                    <option value="runid">Run ID</option>
+                    <option value="runtimestamp">Run Timestamp</option>
+                    <option value="status">Status</option>
+                    <option value="runtag">Run Tag</option>
+                </select>
+                <button class="sort-direction-btn desc" id="execSortDirectionBtn" title="Toggle sort direction">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M7 15l5 5 5-5M7 9l5-5 5 5"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="table-filter-results">
+                Sorted by <span id="execSortLabel">Speedup (High to Low)</span>
+            </div>
+        </div>
+        
+        <div class="table-card full-width exec-status-card" style="margin-bottom: 32px;">
+            <table class="data-table" id="execStatusTable">
+                <thead>
+                    <tr>
+                        <th class="sortable" data-sort="queryhash">Query Hash</th>
+                        <th class="sortable" data-sort="queryid">Query ID</th>
+                        <th class="sortable" data-sort="query">Query</th>
+                        <th class="sortable" data-sort="queue">Queue Time (ms)</th>
+                        <th class="sortable" data-sort="parsing">Parsing Time (ms)</th>
+                        <th class="sortable" data-sort="execution">Execution Time (ms)</th>
+                        <th class="sortable" data-sort="elapsed">Elapsed Time (ms)</th>
+                        <th class="sortable" data-sort="rowcount">Row Count</th>
+                        <th>Error Message</th>
+                        <th>Error Classification</th>
+                        <th>Grafana Query URL</th>
+                        <th>Grafana Metrics URL</th>
+                        <th class="sortable" data-sort="runid">Run ID</th>
+                        <th class="sortable" data-sort="runtimestamp">Run Timestamp</th>
+                        <th class="sortable" data-sort="status">Status</th>
+                        <th class="sortable" data-sort="runtag">Run Tag</th>
+                    </tr>
+                </thead>
+                <tbody id="execStatusTableBody">
+                    <tr data-status="pass">
+                        <td class="number"><code>a1b2c3d4</code></td>
+                        <td class="number">Q001</td>
+                        <td><span class="query-name">dashboard_sales_daily</span></td>
+                        <td class="number">45</td>
+                        <td class="number">12</td>
+                        <td class="number">923</td>
+                        <td class="number">980</td>
+                        <td class="number">15,432</td>
+                        <td class="muted">—</td>
+                        <td class="muted">—</td>
+                        <td><a href="#" class="grafana-link" title="Query URL">🔗 View</a></td>
+                        <td><a href="#" class="grafana-link" title="Metrics URL">📈 View</a></td>
+                        <td class="number">RUN-2024-001</td>
+                        <td class="number">2024-12-24 10:15:32</td>
+                        <td><span class="status-badge pass">Success</span></td>
+                        <td class="number">sequential-v1</td>
+                    </tr>
+                    <tr data-status="pass">
+                        <td class="number"><code>e5f6g7h8</code></td>
+                        <td class="number">Q002</td>
+                        <td><span class="query-name">agg_monthly_revenue</span></td>
+                        <td class="number">38</td>
+                        <td class="number">9</td>
+                        <td class="number">843</td>
+                        <td class="number">890</td>
+                        <td class="number">2,847</td>
+                        <td class="muted">—</td>
+                        <td class="muted">—</td>
+                        <td><a href="#" class="grafana-link" title="Query URL">🔗 View</a></td>
+                        <td><a href="#" class="grafana-link" title="Metrics URL">📈 View</a></td>
+                        <td class="number">RUN-2024-001</td>
+                        <td class="number">2024-12-24 10:16:45</td>
+                        <td><span class="status-badge pass">Success</span></td>
+                        <td class="number">sequential-v1</td>
+                    </tr>
+                    <tr data-status="pass">
+                        <td class="number"><code>i9j0k1l2</code></td>
+                        <td class="number">Q003</td>
+                        <td><span class="query-name">user_cohort_analysis</span></td>
+                        <td class="number">52</td>
+                        <td class="number">18</td>
+                        <td class="number">1650</td>
+                        <td class="number">1720</td>
+                        <td class="number">128,945</td>
+                        <td class="muted">—</td>
+                        <td class="muted">—</td>
+                        <td><a href="#" class="grafana-link" title="Query URL">🔗 View</a></td>
+                        <td><a href="#" class="grafana-link" title="Metrics URL">📈 View</a></td>
+                        <td class="number">RUN-2024-001</td>
+                        <td class="number">2024-12-24 10:18:12</td>
+                        <td><span class="status-badge pass">Success</span></td>
+                        <td class="number">sequential-v1</td>
+                    </tr>
+                    <tr data-status="pass">
+                        <td class="number"><code>m3n4o5p6</code></td>
+                        <td class="number">Q004</td>
+                        <td><span class="query-name">product_inventory_join</span></td>
+                        <td class="number">32</td>
+                        <td class="number">8</td>
+                        <td class="number">740</td>
+                        <td class="number">780</td>
+                        <td class="number">45,678</td>
+                        <td class="muted">—</td>
+                        <td class="muted">—</td>
+                        <td><a href="#" class="grafana-link" title="Query URL">🔗 View</a></td>
+                        <td><a href="#" class="grafana-link" title="Metrics URL">📈 View</a></td>
+                        <td class="number">RUN-2024-001</td>
+                        <td class="number">2024-12-24 10:19:05</td>
+                        <td><span class="status-badge pass">Success</span></td>
+                        <td class="number">sequential-v1</td>
+                    </tr>
+                    <tr data-status="pass">
+                        <td class="number"><code>q7r8s9t0</code></td>
+                        <td class="number">Q005</td>
+                        <td><span class="query-name">funnel_conversion_rate</span></td>
+                        <td class="number">28</td>
+                        <td class="number">7</td>
+                        <td class="number">585</td>
+                        <td class="number">620</td>
+                        <td class="number">1,234</td>
+                        <td class="muted">—</td>
+                        <td class="muted">—</td>
+                        <td><a href="#" class="grafana-link" title="Query URL">🔗 View</a></td>
+                        <td><a href="#" class="grafana-link" title="Metrics URL">📈 View</a></td>
+                        <td class="number">RUN-2024-001</td>
+                        <td class="number">2024-12-24 10:19:48</td>
+                        <td><span class="status-badge pass">Success</span></td>
+                        <td class="number">sequential-v1</td>
+                    </tr>
+                    <tr data-status="pass">
+                        <td class="number"><code>u1v2w3x4</code></td>
+                        <td class="number">Q006</td>
+                        <td><span class="query-name">session_duration_avg</span></td>
+                        <td class="number">25</td>
+                        <td class="number">6</td>
+                        <td class="number">549</td>
+                        <td class="number">580</td>
+                        <td class="number">89,012</td>
+                        <td class="muted">—</td>
+                        <td class="muted">—</td>
+                        <td><a href="#" class="grafana-link" title="Query URL">🔗 View</a></td>
+                        <td><a href="#" class="grafana-link" title="Metrics URL">📈 View</a></td>
+                        <td class="number">RUN-2024-001</td>
+                        <td class="number">2024-12-24 10:20:25</td>
+                        <td><span class="status-badge pass">Success</span></td>
+                        <td class="number">sequential-v1</td>
+                    </tr>
+                    <tr data-status="pass">
+                        <td class="number"><code>y5z6a7b8</code></td>
+                        <td class="number">Q007</td>
+                        <td><span class="query-name">order_fulfillment_time</span></td>
+                        <td class="number">35</td>
+                        <td class="number">10</td>
+                        <td class="number">775</td>
+                        <td class="number">820</td>
+                        <td class="number">34,567</td>
+                        <td class="muted">—</td>
+                        <td class="muted">—</td>
+                        <td><a href="#" class="grafana-link" title="Query URL">🔗 View</a></td>
+                        <td><a href="#" class="grafana-link" title="Metrics URL">📈 View</a></td>
+                        <td class="number">RUN-2024-001</td>
+                        <td class="number">2024-12-24 10:21:10</td>
+                        <td><span class="status-badge pass">Success</span></td>
+                        <td class="number">sequential-v1</td>
+                    </tr>
+                    <tr data-status="pass">
+                        <td class="number"><code>c9d0e1f2</code></td>
+                        <td class="number">Q008</td>
+                        <td><span class="query-name">revenue_by_region</span></td>
+                        <td class="number">22</td>
+                        <td class="number">5</td>
+                        <td class="number">453</td>
+                        <td class="number">480</td>
+                        <td class="number">156</td>
+                        <td class="muted">—</td>
+                        <td class="muted">—</td>
+                        <td><a href="#" class="grafana-link" title="Query URL">🔗 View</a></td>
+                        <td><a href="#" class="grafana-link" title="Metrics URL">📈 View</a></td>
+                        <td class="number">RUN-2024-001</td>
+                        <td class="number">2024-12-24 10:21:42</td>
+                        <td><span class="status-badge pass">Success</span></td>
+                        <td class="number">sequential-v1</td>
+                    </tr>
+                    <tr data-status="pass">
+                        <td class="number"><code>g3h4i5j6</code></td>
+                        <td class="number">Q009</td>
+                        <td><span class="query-name">active_users_daily</span></td>
+                        <td class="number">18</td>
+                        <td class="number">4</td>
+                        <td class="number">338</td>
+                        <td class="number">360</td>
+                        <td class="number">7,823</td>
+                        <td class="muted">—</td>
+                        <td class="muted">—</td>
+                        <td><a href="#" class="grafana-link" title="Query URL">🔗 View</a></td>
+                        <td><a href="#" class="grafana-link" title="Metrics URL">📈 View</a></td>
+                        <td class="number">RUN-2024-001</td>
+                        <td class="number">2024-12-24 10:22:08</td>
+                        <td><span class="status-badge pass">Success</span></td>
+                        <td class="number">sequential-v1</td>
+                    </tr>
+                    <tr data-status="pass">
+                        <td class="number"><code>k7l8m9n0</code></td>
+                        <td class="number">Q010</td>
+                        <td><span class="query-name">complex_window_func</span></td>
+                        <td class="number">85</td>
+                        <td class="number">24</td>
+                        <td class="number">2741</td>
+                        <td class="number">2850</td>
+                        <td class="number">456,789</td>
+                        <td class="muted">—</td>
+                        <td class="muted">—</td>
+                        <td><a href="#" class="grafana-link" title="Query URL">🔗 View</a></td>
+                        <td><a href="#" class="grafana-link" title="Metrics URL">📈 View</a></td>
+                        <td class="number">RUN-2024-001</td>
+                        <td class="number">2024-12-24 10:25:02</td>
+                        <td><span class="status-badge pass">Success</span></td>
+                        <td class="number">sequential-v1</td>
+                    </tr>
+                    <tr data-status="pass">
+                        <td class="number"><code>o1p2q3r4</code></td>
+                        <td class="number">Q011</td>
+                        <td><span class="query-name">large_cross_join</span></td>
+                        <td class="number">120</td>
+                        <td class="number">32</td>
+                        <td class="number">5048</td>
+                        <td class="number">5200</td>
+                        <td class="number">1,234,567</td>
+                        <td class="muted">—</td>
+                        <td class="muted">—</td>
+                        <td><a href="#" class="grafana-link" title="Query URL">🔗 View</a></td>
+                        <td><a href="#" class="grafana-link" title="Metrics URL">📈 View</a></td>
+                        <td class="number">RUN-2024-001</td>
+                        <td class="number">2024-12-24 10:30:15</td>
+                        <td><span class="status-badge pass">Success</span></td>
+                        <td class="number">sequential-v1</td>
+                    </tr>
+                    <tr data-status="fail">
+                        <td class="number"><code>s5t6u7v8</code></td>
+                        <td class="number">Q012</td>
+                        <td><span class="query-name">ml_feature_pipeline</span></td>
+                        <td class="number">15</td>
+                        <td class="number">8</td>
+                        <td class="number">—</td>
+                        <td class="number">—</td>
+                        <td class="muted">—</td>
+                        <td class="error">Function ml_predict not supported</td>
+                        <td class="error">UNSUPPORTED_FUNCTION</td>
+                        <td><a href="#" class="grafana-link" title="Query URL">🔗 View</a></td>
+                        <td><a href="#" class="grafana-link" title="Metrics URL">📈 View</a></td>
+                        <td class="number">RUN-2024-001</td>
+                        <td class="number">2024-12-24 10:31:00</td>
+                        <td><span class="status-badge fail">Failed</span></td>
+                        <td class="number">sequential-v1</td>
+                    </tr>
+                    <tr data-status="fail">
+                        <td class="number"><code>w9x0y1z2</code></td>
+                        <td class="number">Q013</td>
+                        <td><span class="query-name">geo_distance_calc</span></td>
+                        <td class="number">42</td>
+                        <td class="number">15</td>
+                        <td class="number">—</td>
+                        <td class="number">—</td>
+                        <td class="muted">—</td>
+                        <td class="error">ST_Distance function timeout</td>
+                        <td class="error">EXECUTION_TIMEOUT</td>
+                        <td><a href="#" class="grafana-link" title="Query URL">🔗 View</a></td>
+                        <td><a href="#" class="grafana-link" title="Metrics URL">📈 View</a></td>
+                        <td class="number">RUN-2024-001</td>
+                        <td class="number">2024-12-24 10:32:45</td>
+                        <td><span class="status-badge fail">Failed</span></td>
+                        <td class="number">sequential-v1</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Section C: Trend Over Time -->
+        <div class="trend-section">
+            <h2 class="section-title">Latency Trend Over Time</h2>
+            <p class="section-subtitle">p50 and p95 latency trends across sequential runs</p>
+            <div class="chart-card">
+                <div class="trend-chart-container">
+                    <canvas id="trendChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        // Chart.js global defaults
+        Chart.defaults.color = '#8b98a8';
+        Chart.defaults.borderColor = '#2a3544';
+        Chart.defaults.font.family = "'IBM Plex Sans', sans-serif";
+
+        // Speedup Distribution Bar Chart
+        const speedupCtx = document.getElementById('speedupChart').getContext('2d');
+        const speedupChart = new Chart(speedupCtx, {
+            type: 'bar',
+            data: {
+                labels: ['<1x', '1-2x', '2-5x', '5-10x', '10x+'],
+                datasets: [{
+                    label: 'Number of Queries',
+                    data: [4, 8, 18, 14, 6],
+                    backgroundColor: [
+                        'rgba(255, 82, 82, 0.8)',
+                        'rgba(255, 145, 0, 0.8)',
+                        'rgba(0, 212, 255, 0.8)',
+                        'rgba(0, 230, 118, 0.8)',
+                        'rgba(179, 136, 255, 0.8)'
+                    ],
+                    borderColor: [
+                        'rgba(255, 82, 82, 1)',
+                        'rgba(255, 145, 0, 1)',
+                        'rgba(0, 212, 255, 1)',
+                        'rgba(0, 230, 118, 1)',
+                        'rgba(179, 136, 255, 1)'
+                    ],
+                    borderWidth: 1,
+                    borderRadius: 6,
+                    barThickness: 50
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        backgroundColor: '#1a222d',
+                        titleColor: '#f0f4f8',
+                        bodyColor: '#8b98a8',
+                        borderColor: '#2a3544',
+                        borderWidth: 1,
+                        padding: 12,
+                        displayColors: false,
+                        callbacks: {
+                            label: function(context) {
+                                return context.parsed.y + ' queries';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: {
+                            display: false
+                        },
+                        ticks: {
+                            font: {
+                                weight: 500
+                            }
+                        }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            color: '#2a3544'
+                        },
+                        ticks: {
+                            stepSize: 5
+                        }
+                    }
+                }
+            }
+        });
+
+        // Latency Trend Line Chart
+        const trendCtx = document.getElementById('trendChart').getContext('2d');
+        const trendChart = new Chart(trendCtx, {
+            type: 'line',
+            data: {
+                labels: ['Dec 1', 'Dec 5', 'Dec 10', 'Dec 15', 'Dec 20', 'Dec 24'],
+                datasets: [
+                    {
+                        label: 'e6data p50',
+                        data: [620, 580, 540, 520, 510, 500],
+                        borderColor: 'rgba(0, 212, 255, 1)',
+                        backgroundColor: 'rgba(0, 212, 255, 0.1)',
+                        fill: true,
+                        tension: 0.4,
+                        pointBackgroundColor: 'rgba(0, 212, 255, 1)',
+                        pointBorderColor: '#161d27',
+                        pointBorderWidth: 2,
+                        pointRadius: 5,
+                        pointHoverRadius: 7
+                    },
+                    {
+                        label: 'e6data p95',
+                        data: [1950, 1850, 1750, 1680, 1640, 1600],
+                        borderColor: 'rgba(179, 136, 255, 1)',
+                        backgroundColor: 'rgba(179, 136, 255, 0.1)',
+                        fill: true,
+                        tension: 0.4,
+                        pointBackgroundColor: 'rgba(179, 136, 255, 1)',
+                        pointBorderColor: '#161d27',
+                        pointBorderWidth: 2,
+                        pointRadius: 5,
+                        pointHoverRadius: 7
+                    },
+                    {
+                        label: 'Baseline p50',
+                        data: [1280, 1260, 1250, 1245, 1242, 1240],
+                        borderColor: 'rgba(138, 152, 168, 0.5)',
+                        borderDash: [5, 5],
+                        fill: false,
+                        tension: 0.4,
+                        pointBackgroundColor: 'rgba(138, 152, 168, 0.5)',
+                        pointBorderColor: '#161d27',
+                        pointBorderWidth: 2,
+                        pointRadius: 4,
+                        pointHoverRadius: 6
+                    },
+                    {
+                        label: 'Baseline p95',
+                        data: [4900, 4850, 4820, 4810, 4805, 4800],
+                        borderColor: 'rgba(138, 152, 168, 0.3)',
+                        borderDash: [5, 5],
+                        fill: false,
+                        tension: 0.4,
+                        pointBackgroundColor: 'rgba(138, 152, 168, 0.3)',
+                        pointBorderColor: '#161d27',
+                        pointBorderWidth: 2,
+                        pointRadius: 4,
+                        pointHoverRadius: 6
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: {
+                    mode: 'index',
+                    intersect: false
+                },
+                plugins: {
+                    legend: {
+                        position: 'top',
+                        labels: {
+                            usePointStyle: true,
+                            pointStyle: 'circle',
+                            padding: 20,
+                            font: {
+                                size: 12
+                            }
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: '#1a222d',
+                        titleColor: '#f0f4f8',
+                        bodyColor: '#8b98a8',
+                        borderColor: '#2a3544',
+                        borderWidth: 1,
+                        padding: 12,
+                        callbacks: {
+                            label: function(context) {
+                                return context.dataset.label + ': ' + context.parsed.y + 'ms';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: {
+                            color: '#2a3544'
+                        }
+                    },
+                    y: {
+                        beginAtZero: false,
+                        grid: {
+                            color: '#2a3544'
+                        },
+                        ticks: {
+                            callback: function(value) {
+                                return value + 'ms';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // Query Execution Status Table Sorting
+        const execSortBySelect = document.getElementById('execSortBySelect');
+        const execSortDirectionBtn = document.getElementById('execSortDirectionBtn');
+        const execTableBody = document.getElementById('execStatusTableBody');
+        const execSortLabel = document.getElementById('execSortLabel');
+        const execStatusFilter = document.getElementById('execStatusFilter');
+        const execHashFilter = document.getElementById('execHashFilter');
+        const execIdFilter = document.getElementById('execIdFilter');
+
+        let execSortDirection = 'desc'; // Default to descending for speedup (high to low)
+
+        function getExecRows() {
+            return Array.from(execTableBody.querySelectorAll('tr'));
+        }
+
+        function updateExecSortLabel() {
+            const sortBy = execSortBySelect.value;
+            const labels = {
+                'queryid': 'Query ID',
+                'query': 'Query Name',
+                'queue': 'Queue Time',
+                'parsing': 'Parsing Time',
+                'execution': 'Execution Time',
+                'elapsed': 'Elapsed Time',
+                'rowcount': 'Row Count',
+                'runid': 'Run ID',
+                'runtimestamp': 'Run Timestamp',
+                'status': 'Status',
+                'runtag': 'Run Tag'
+            };
+            const direction = execSortDirection === 'desc' ? '(High to Low)' : '(Low to High)';
+            execSortLabel.textContent = `${labels[sortBy]} ${direction}`;
+        }
+
+        function sortExecRows() {
+            const sortBy = execSortBySelect.value;
+            const rows = getExecRows();
+
+            rows.sort((a, b) => {
+                let aVal, bVal;
+
+                switch (sortBy) {
+                    case 'queryid':
+                        aVal = a.getAttribute('data-queryid') || '';
+                        bVal = b.getAttribute('data-queryid') || '';
+                        if (execSortDirection === 'asc') {
+                            return aVal.localeCompare(bVal);
+                        } else {
+                            return bVal.localeCompare(aVal);
+                        }
+                    case 'query':
+                        aVal = a.querySelector('.query-name').textContent.toLowerCase();
+                        bVal = b.querySelector('.query-name').textContent.toLowerCase();
+                        if (execSortDirection === 'asc') {
+                            return aVal.localeCompare(bVal);
+                        } else {
+                            return bVal.localeCompare(aVal);
+                        }
+                    case 'queue':
+                        aVal = parseFloat(a.getAttribute('data-queue')) || 0;
+                        bVal = parseFloat(b.getAttribute('data-queue')) || 0;
+                        break;
+                    case 'parsing':
+                        aVal = parseFloat(a.getAttribute('data-parsing')) || 0;
+                        bVal = parseFloat(b.getAttribute('data-parsing')) || 0;
+                        break;
+                    case 'execution':
+                        aVal = parseFloat(a.getAttribute('data-execution')) || 0;
+                        bVal = parseFloat(b.getAttribute('data-execution')) || 0;
+                        break;
+                    case 'elapsed':
+                        aVal = parseFloat(a.getAttribute('data-elapsed')) || 0;
+                        bVal = parseFloat(b.getAttribute('data-elapsed')) || 0;
+                        break;
+                    case 'rowcount':
+                        aVal = parseFloat(a.getAttribute('data-rowcount')) || 0;
+                        bVal = parseFloat(b.getAttribute('data-rowcount')) || 0;
+                        break;
+                    case 'runid':
+                        aVal = a.getAttribute('data-runid') || '';
+                        bVal = b.getAttribute('data-runid') || '';
+                        if (execSortDirection === 'asc') {
+                            return aVal.localeCompare(bVal);
+                        } else {
+                            return bVal.localeCompare(aVal);
+                        }
+                    case 'runtimestamp':
+                        aVal = a.getAttribute('data-runtimestamp') || '';
+                        bVal = b.getAttribute('data-runtimestamp') || '';
+                        if (execSortDirection === 'asc') {
+                            return aVal.localeCompare(bVal);
+                        } else {
+                            return bVal.localeCompare(aVal);
+                        }
+                    case 'status':
+                        const statusOrder = { 'pass': 1, 'fail': 2, 'blocked': 3 };
+                        aVal = statusOrder[a.getAttribute('data-status')] || 4;
+                        bVal = statusOrder[b.getAttribute('data-status')] || 4;
+                        break;
+                    case 'runtag':
+                        aVal = a.getAttribute('data-runtag') || '';
+                        bVal = b.getAttribute('data-runtag') || '';
+                        if (execSortDirection === 'asc') {
+                            return aVal.localeCompare(bVal);
+                        } else {
+                            return bVal.localeCompare(aVal);
+                        }
+                    default:
+                        aVal = 0;
+                        bVal = 0;
+                }
+
+                if (sortBy !== 'query') {
+                    if (execSortDirection === 'asc') {
+                        return aVal - bVal;
+                    } else {
+                        return bVal - aVal;
+                    }
+                }
+                return 0;
+            });
+
+            // Re-append rows in sorted order
+            rows.forEach(row => execTableBody.appendChild(row));
+            updateExecSortLabel();
+            applyExecFilters();
+        }
+
+        function applyExecFilters() {
+            const statusValue = execStatusFilter.value;
+            const hashValue = execHashFilter.value.trim().toLowerCase();
+            const idValue = execIdFilter.value.trim().toLowerCase();
+
+            getExecRows().forEach(row => {
+                const rowStatus = row.getAttribute('data-status');
+                const rowHash = (row.getAttribute('data-queryhash') || '').toLowerCase();
+                const rowId = (row.getAttribute('data-queryid') || '').toLowerCase();
+
+                const matchesStatus = statusValue === 'all' || rowStatus === statusValue;
+                const matchesHash = !hashValue || rowHash.includes(hashValue);
+                const matchesId = !idValue || rowId.includes(idValue);
+
+                if (matchesStatus && matchesHash && matchesId) {
+                    row.classList.remove('hidden');
+                } else {
+                    row.classList.add('hidden');
+                }
+            });
+        }
+
+        // Toggle sort direction for exec table
+        execSortDirectionBtn.addEventListener('click', () => {
+            execSortDirection = execSortDirection === 'asc' ? 'desc' : 'asc';
+            execSortDirectionBtn.classList.remove('asc', 'desc');
+            execSortDirectionBtn.classList.add(execSortDirection);
+            sortExecRows();
+        });
+
+        // Sort dropdown change
+        execSortBySelect.addEventListener('change', sortExecRows);
+
+        execStatusFilter.addEventListener('change', applyExecFilters);
+        execHashFilter.addEventListener('input', applyExecFilters);
+        execIdFilter.addEventListener('input', applyExecFilters);
+
+        // Column header click sorting for exec table
+        document.querySelectorAll('#execStatusTable th.sortable').forEach(th => {
+            th.addEventListener('click', () => {
+                const sortValue = th.getAttribute('data-sort');
+                
+                // Update sort dropdown
+                execSortBySelect.value = sortValue;
+                
+                // Toggle direction if same column
+                if (th.classList.contains('asc')) {
+                    execSortDirection = 'desc';
+                    th.classList.remove('asc');
+                    th.classList.add('desc');
+                } else if (th.classList.contains('desc')) {
+                    execSortDirection = 'asc';
+                    th.classList.remove('desc');
+                    th.classList.add('asc');
+                } else {
+                    // Remove sort indicators from other columns in this table
+                    document.querySelectorAll('#execStatusTable th.sortable').forEach(h => {
+                        h.classList.remove('asc', 'desc');
+                    });
+                    execSortDirection = 'desc';
+                    th.classList.add('desc');
+                }
+
+                execSortDirectionBtn.classList.remove('asc', 'desc');
+                execSortDirectionBtn.classList.add(execSortDirection);
+                sortExecRows();
+            });
+        });
+
+        // Initialize exec table sort (by speedup, descending)
+        sortExecRows();
+
+        // ============================================
+        // SEQUENTIAL RUN & CASETYPE FILTER LOGIC
+        // ============================================
+
+        const sequentialRunFilter = document.getElementById('sequentialRunFilter');
+        const casetypeFilter = document.getElementById('casetypeFilter');
+
+        const latencyPercentilesByRun = {
+            'R147-24Dec25': {
+                planning: { p50: 44, p75: 51, p90: 58, p95: 67, p99: 99 },
+                execution: { p50: 2278, p75: 2667, p90: 3930, p95: 5970, p99: 12455 },
+                elapsed: { p50: 2528, p75: 2905, p90: 4206, p95: 6297, p99: 12887 }
+            },
+            'R142-20Dec25': {
+                planning: { p50: 52, p75: 64, p90: 72, p95: 88, p99: 120 },
+                execution: { p50: 2480, p75: 2920, p90: 4260, p95: 6420, p99: 13480 },
+                elapsed: { p50: 2720, p75: 3150, p90: 4560, p95: 6880, p99: 14120 }
+            },
+            'R138-15Dec25': {
+                planning: { p50: 58, p75: 70, p90: 84, p95: 98, p99: 136 },
+                execution: { p50: 2680, p75: 3180, p90: 4680, p95: 7100, p99: 14950 },
+                elapsed: { p50: 2920, p75: 3400, p90: 5120, p95: 7600, p99: 15680 }
+            },
+            'R131-10Dec25': {
+                planning: { p50: 63, p75: 78, p90: 94, p95: 112, p99: 150 },
+                execution: { p50: 2840, p75: 3400, p90: 4980, p95: 7640, p99: 15880 },
+                elapsed: { p50: 3120, p75: 3720, p90: 5480, p95: 8200, p99: 16640 }
+            }
+        };
+
+        const latencyPercentileOrder = ['p50', 'p75', 'p90', 'p95', 'p99'];
+
+        const resourceUtilizationByRun = {
+            'R147-24Dec25': {
+                plannerCores: 8,
+                executorCores: 60,
+                plannerMemory: 30,
+                executorMemory: 460
+            },
+            'R142-20Dec25': {
+                plannerCores: 8,
+                executorCores: 56,
+                plannerMemory: 28,
+                executorMemory: 430
+            },
+            'R138-15Dec25': {
+                plannerCores: 6,
+                executorCores: 52,
+                plannerMemory: 24,
+                executorMemory: 400
+            },
+            'R131-10Dec25': {
+                plannerCores: 6,
+                executorCores: 48,
+                plannerMemory: 24,
+                executorMemory: 380
+            }
+        };
+
+        const errorBucketsByRun = {
+            'R147-24Dec25': [
+                { error: 'Cluster disabled', count: 210 },
+                { error: 'Permission denied', count: 57 },
+                { error: 'Column not found', count: 34 },
+                { error: 'Type mismatch', count: 22 },
+                { error: 'Syntax error', count: 18 },
+                { error: 'Connection timeout', count: 12 },
+                { error: 'Object not found', count: 9 },
+                { error: 'Resource exhausted', count: 7 }
+            ],
+            'R142-20Dec25': [
+                { error: 'Permission denied', count: 185 },
+                { error: 'Cluster disabled', count: 72 },
+                { error: 'Syntax error', count: 45 },
+                { error: 'Column not found', count: 28 },
+                { error: 'Type mismatch', count: 19 },
+                { error: 'Connection timeout', count: 14 },
+                { error: 'Object not found', count: 8 }
+            ],
+            'R138-15Dec25': [
+                { error: 'Connection timeout', count: 156 },
+                { error: 'Permission denied', count: 89 },
+                { error: 'Cluster disabled', count: 44 },
+                { error: 'Resource exhausted', count: 32 },
+                { error: 'Syntax error', count: 25 },
+                { error: 'Column not found', count: 18 }
+            ],
+            'R131-10Dec25': [
+                { error: 'Syntax error', count: 142 },
+                { error: 'Permission denied', count: 98 },
+                { error: 'Type mismatch', count: 67 },
+                { error: 'Connection timeout', count: 45 },
+                { error: 'Cluster disabled', count: 23 },
+                { error: 'Object not found', count: 11 }
+            ]
+        };
+
+                const execStatusByRun = {
+            'R147-24Dec25': [
+                {
+                    hash: 'a1b2c3d4',
+                    queryId: 'Q001',
+                    queryName: 'dashboard_sales_daily',
+                    queueMs: 45,
+                    parsingMs: 12,
+                    executionMs: 923,
+                    elapsedMs: 980,
+                    rowCount: 15432,
+                    errorMessage: '—',
+                    errorClass: '—',
+                    grafanaQueryUrl: '#',
+                    grafanaMetricsUrl: '#',
+                    runId: 'RUN-2024-001',
+                    runTimestamp: '2024-12-24 10:15:32',
+                    status: 'pass',
+                    runTag: 'sequential-v1'
+                },
+                {
+                    hash: 'e5f6g7h8',
+                    queryId: 'Q002',
+                    queryName: 'agg_monthly_revenue',
+                    queueMs: 38,
+                    parsingMs: 9,
+                    executionMs: 843,
+                    elapsedMs: 890,
+                    rowCount: 9320,
+                    errorMessage: '—',
+                    errorClass: '—',
+                    grafanaQueryUrl: '#',
+                    grafanaMetricsUrl: '#',
+                    runId: 'RUN-2024-001',
+                    runTimestamp: '2024-12-24 10:16:04',
+                    status: 'pass',
+                    runTag: 'sequential-v1'
+                },
+                {
+                    hash: 'k1l2m3n4',
+                    queryId: 'Q018',
+                    queryName: 'legacy_udf_transform',
+                    queueMs: 62,
+                    parsingMs: 18,
+                    executionMs: 0,
+                    elapsedMs: 0,
+                    rowCount: 0,
+                    errorMessage: 'Missing table: stg.legacy_events',
+                    errorClass: 'DATA_ACCESS',
+                    grafanaQueryUrl: '#',
+                    grafanaMetricsUrl: '#',
+                    runId: 'RUN-2024-001',
+                    runTimestamp: '2024-12-24 10:21:12',
+                    status: 'fail',
+                    runTag: 'sequential-v1'
+                },
+                {
+                    hash: 'p9q8r7s6',
+                    queryId: 'Q022',
+                    queryName: 'secure_view_access',
+                    queueMs: 54,
+                    parsingMs: 14,
+                    executionMs: 0,
+                    elapsedMs: 0,
+                    rowCount: 0,
+                    errorMessage: 'Insufficient permissions on secure view',
+                    errorClass: 'AUTH',
+                    grafanaQueryUrl: '#',
+                    grafanaMetricsUrl: '#',
+                    runId: 'RUN-2024-001',
+                    runTimestamp: '2024-12-24 10:22:45',
+                    status: 'blocked',
+                    runTag: 'sequential-v1'
+                }
+            ],
+            'R142-20Dec25': [
+                {
+                    hash: 'u7v6w5x4',
+                    queryId: 'Q004',
+                    queryName: 'dashboard_kpi_summary',
+                    queueMs: 41,
+                    parsingMs: 10,
+                    executionMs: 740,
+                    elapsedMs: 790,
+                    rowCount: 12040,
+                    errorMessage: '—',
+                    errorClass: '—',
+                    grafanaQueryUrl: '#',
+                    grafanaMetricsUrl: '#',
+                    runId: 'RUN-2024-002',
+                    runTimestamp: '2024-12-20 09:12:21',
+                    status: 'pass',
+                    runTag: 'sequential-v1'
+                },
+                {
+                    hash: 'y8z9a0b1',
+                    queryId: 'Q011',
+                    queryName: 'billing_rollup_daily',
+                    queueMs: 67,
+                    parsingMs: 21,
+                    executionMs: 0,
+                    elapsedMs: 0,
+                    rowCount: 0,
+                    errorMessage: 'Query exceeded 5min timeout',
+                    errorClass: 'TIMEOUT',
+                    grafanaQueryUrl: '#',
+                    grafanaMetricsUrl: '#',
+                    runId: 'RUN-2024-002',
+                    runTimestamp: '2024-12-20 09:18:52',
+                    status: 'fail',
+                    runTag: 'sequential-v1'
+                },
+                {
+                    hash: 'c2d3e4f5',
+                    queryId: 'Q016',
+                    queryName: 'secure_view_access',
+                    queueMs: 52,
+                    parsingMs: 15,
+                    executionMs: 0,
+                    elapsedMs: 0,
+                    rowCount: 0,
+                    errorMessage: 'Missing SELECT on secure view',
+                    errorClass: 'AUTH',
+                    grafanaQueryUrl: '#',
+                    grafanaMetricsUrl: '#',
+                    runId: 'RUN-2024-002',
+                    runTimestamp: '2024-12-20 09:21:04',
+                    status: 'blocked',
+                    runTag: 'sequential-v1'
+                }
+            ],
+            'R138-15Dec25': [
+                {
+                    hash: 'g6h7i8j9',
+                    queryId: 'Q006',
+                    queryName: 'dashboard_revenue_trend',
+                    queueMs: 36,
+                    parsingMs: 9,
+                    executionMs: 720,
+                    elapsedMs: 780,
+                    rowCount: 10380,
+                    errorMessage: '—',
+                    errorClass: '—',
+                    grafanaQueryUrl: '#',
+                    grafanaMetricsUrl: '#',
+                    runId: 'RUN-2024-003',
+                    runTimestamp: '2024-12-15 11:05:12',
+                    status: 'pass',
+                    runTag: 'sequential-v1'
+                },
+                {
+                    hash: 'k5l6m7n8',
+                    queryId: 'Q019',
+                    queryName: 'ml_scoring_batch',
+                    queueMs: 74,
+                    parsingMs: 22,
+                    executionMs: 0,
+                    elapsedMs: 0,
+                    rowCount: 0,
+                    errorMessage: 'Execution exceeded 7min',
+                    errorClass: 'TIMEOUT',
+                    grafanaQueryUrl: '#',
+                    grafanaMetricsUrl: '#',
+                    runId: 'RUN-2024-003',
+                    runTimestamp: '2024-12-15 11:14:48',
+                    status: 'fail',
+                    runTag: 'sequential-v1'
+                }
+            ],
+            'R131-10Dec25': [
+                {
+                    hash: 'p1q2r3s4',
+                    queryId: 'Q003',
+                    queryName: 'dashboard_sales_daily',
+                    queueMs: 48,
+                    parsingMs: 12,
+                    executionMs: 1180,
+                    elapsedMs: 1250,
+                    rowCount: 14120,
+                    errorMessage: '—',
+                    errorClass: '—',
+                    grafanaQueryUrl: '#',
+                    grafanaMetricsUrl: '#',
+                    runId: 'RUN-2024-004',
+                    runTimestamp: '2024-12-10 08:58:10',
+                    status: 'pass',
+                    runTag: 'sequential-v1'
+                },
+                {
+                    hash: 't5u6v7w8',
+                    queryId: 'Q021',
+                    queryName: 'geo_distance_calc',
+                    queueMs: 69,
+                    parsingMs: 20,
+                    executionMs: 0,
+                    elapsedMs: 0,
+                    rowCount: 0,
+                    errorMessage: 'Query exceeded 5min timeout',
+                    errorClass: 'TIMEOUT',
+                    grafanaQueryUrl: '#',
+                    grafanaMetricsUrl: '#',
+                    runId: 'RUN-2024-004',
+                    runTimestamp: '2024-12-10 09:03:42',
+                    status: 'fail',
+                    runTag: 'sequential-v1'
+                }
+            ]
+        };
+
+        // Mock data for different filter combinations
+        const sequentialMockData = {
+            // R147-24Dec25 (Latest)
+            'R147-24Dec25-all': {
+                runDate: '24th December, 2025',
+                totalQueries: 127,
+                uniqueQueries: 84,
+                outcome: { total: 50, succeeded: 46, failed: 3, blocked: 1, successRate: 92 },
+                speedupDistribution: [4, 8, 18, 14, 6],
+                topPerformers: [
+                    { name: 'dashboard_sales_daily', baseline: 12450, e6data: 980, speedup: 12.7 },
+                    { name: 'agg_monthly_revenue', baseline: 8920, e6data: 890, speedup: 10.0 },
+                    { name: 'user_cohort_analysis', baseline: 15200, e6data: 1720, speedup: 8.8 },
+                    { name: 'product_inventory_join', baseline: 6340, e6data: 780, speedup: 8.1 },
+                    { name: 'customer_ltv_calc', baseline: 9100, e6data: 1180, speedup: 7.7 }
+                ],
+                worstPerformers: [
+                    { name: 'complex_window_func', baseline: 2100, e6data: 2850, reason: 'Spill' },
+                    { name: 'large_cross_join', baseline: 4500, e6data: 5200, reason: 'Skew' },
+                    { name: 'nested_subquery_deep', baseline: 3200, e6data: 3450, reason: 'Missing Stats' }
+                ],
+                trendData: {
+                    labels: ['Dec 1', 'Dec 5', 'Dec 10', 'Dec 15', 'Dec 20', 'Dec 24'],
+                    e6dataP50: [620, 580, 540, 520, 510, 500],
+                    e6dataP95: [1950, 1850, 1750, 1680, 1640, 1600],
+                    baselineP50: [1280, 1260, 1250, 1245, 1242, 1240],
+                    baselineP95: [4900, 4850, 4820, 4810, 4805, 4800]
+                }
+            },
+            'R147-24Dec25-dashboard': {
+                runDate: '24th December, 2025',
+                totalQueries: 78,
+                uniqueQueries: 52,
+                outcome: { total: 34, succeeded: 32, failed: 1, blocked: 1, successRate: 94 },
+                speedupDistribution: [2, 5, 12, 10, 5],
+                topPerformers: [
+                    { name: 'dashboard_sales_daily', baseline: 12450, e6data: 980, speedup: 12.7 },
+                    { name: 'dashboard_kpi_summary', baseline: 8200, e6data: 720, speedup: 11.4 },
+                    { name: 'dashboard_revenue_trend', baseline: 6800, e6data: 680, speedup: 10.0 },
+                    { name: 'dashboard_user_metrics', baseline: 5400, e6data: 620, speedup: 8.7 },
+                    { name: 'dashboard_conversion', baseline: 4200, e6data: 540, speedup: 7.8 }
+                ],
+                worstPerformers: [
+                    { name: 'dashboard_complex_agg', baseline: 1800, e6data: 2100, reason: 'Spill' },
+                    { name: 'dashboard_window_calc', baseline: 2200, e6data: 2400, reason: 'Memory' }
+                ],
+                trendData: {
+                    labels: ['Dec 1', 'Dec 5', 'Dec 10', 'Dec 15', 'Dec 20', 'Dec 24'],
+                    e6dataP50: [520, 490, 460, 440, 420, 380],
+                    e6dataP95: [1650, 1550, 1450, 1350, 1250, 1100],
+                    baselineP50: [1100, 1090, 1085, 1080, 1078, 1075],
+                    baselineP95: [3800, 3750, 3720, 3700, 3690, 3680]
+                }
+            },
+            'R147-24Dec25-adhoc': {
+                runDate: '24th December, 2025',
+                totalQueries: 35,
+                uniqueQueries: 24,
+                outcome: { total: 12, succeeded: 10, failed: 2, blocked: 0, successRate: 83 },
+                speedupDistribution: [2, 3, 4, 2, 1],
+                topPerformers: [
+                    { name: 'adhoc_revenue_analysis', baseline: 9800, e6data: 1200, speedup: 8.2 },
+                    { name: 'adhoc_customer_segment', baseline: 7600, e6data: 1100, speedup: 6.9 },
+                    { name: 'adhoc_product_perf', baseline: 5400, e6data: 920, speedup: 5.9 },
+                    { name: 'adhoc_funnel_deep', baseline: 4800, e6data: 980, speedup: 4.9 },
+                    { name: 'adhoc_cohort_calc', baseline: 3600, e6data: 850, speedup: 4.2 }
+                ],
+                worstPerformers: [
+                    { name: 'adhoc_heavy_join', baseline: 3200, e6data: 4100, reason: 'Skew' },
+                    { name: 'adhoc_complex_cte', baseline: 2800, e6data: 3200, reason: 'Missing Stats' },
+                    { name: 'adhoc_recursive_query', baseline: 4500, e6data: 5000, reason: 'Memory' }
+                ],
+                trendData: {
+                    labels: ['Dec 1', 'Dec 5', 'Dec 10', 'Dec 15', 'Dec 20', 'Dec 24'],
+                    e6dataP50: [850, 820, 780, 750, 730, 720],
+                    e6dataP95: [2800, 2650, 2550, 2480, 2450, 2400],
+                    baselineP50: [1900, 1880, 1870, 1860, 1855, 1850],
+                    baselineP95: [7400, 7350, 7300, 7280, 7250, 7200]
+                }
+            },
+            'R147-24Dec25-aiml': {
+                runDate: '24th December, 2025',
+                totalQueries: 14,
+                uniqueQueries: 8,
+                outcome: { total: 4, succeeded: 3, failed: 1, blocked: 0, successRate: 75 },
+                speedupDistribution: [0, 0, 2, 2, 0],
+                topPerformers: [
+                    { name: 'ml_feature_extract', baseline: 18500, e6data: 4200, speedup: 4.4 },
+                    { name: 'ml_training_data', baseline: 12800, e6data: 3100, speedup: 4.1 },
+                    { name: 'ml_scoring_batch', baseline: 8600, e6data: 2400, speedup: 3.6 }
+                ],
+                worstPerformers: [
+                    { name: 'ml_heavy_transform', baseline: 6200, e6data: 7800, reason: 'Memory' }
+                ],
+                trendData: {
+                    labels: ['Dec 1', 'Dec 5', 'Dec 10', 'Dec 15', 'Dec 20', 'Dec 24'],
+                    e6dataP50: [1100, 1050, 1000, 980, 960, 950],
+                    e6dataP95: [3200, 3050, 2950, 2880, 2850, 2800],
+                    baselineP50: [3400, 3380, 3350, 3320, 3300, 3280],
+                    baselineP95: [10200, 10100, 10050, 10000, 9950, 9900]
+                }
+            },
+            // R142-20Dec25
+            'R142-20Dec25-all': {
+                runDate: '20th December, 2025',
+                totalQueries: 125,
+                uniqueQueries: 82,
+                outcome: { total: 50, succeeded: 44, failed: 4, blocked: 2, successRate: 88 },
+                speedupDistribution: [5, 10, 16, 12, 7],
+                topPerformers: [
+                    { name: 'dashboard_sales_daily', baseline: 12500, e6data: 1050, speedup: 11.9 },
+                    { name: 'agg_monthly_revenue', baseline: 8950, e6data: 920, speedup: 9.7 },
+                    { name: 'user_cohort_analysis', baseline: 15300, e6data: 1800, speedup: 8.5 },
+                    { name: 'product_inventory_join', baseline: 6400, e6data: 820, speedup: 7.8 },
+                    { name: 'customer_ltv_calc', baseline: 9200, e6data: 1250, speedup: 7.4 }
+                ],
+                worstPerformers: [
+                    { name: 'complex_window_func', baseline: 2100, e6data: 2950, reason: 'Spill' },
+                    { name: 'large_cross_join', baseline: 4500, e6data: 5400, reason: 'Skew' },
+                    { name: 'nested_subquery_deep', baseline: 3200, e6data: 3600, reason: 'Missing Stats' }
+                ],
+                trendData: {
+                    labels: ['Nov 25', 'Nov 30', 'Dec 5', 'Dec 10', 'Dec 15', 'Dec 20'],
+                    e6dataP50: [680, 640, 600, 560, 530, 510],
+                    e6dataP95: [2100, 2000, 1900, 1800, 1720, 1640],
+                    baselineP50: [1300, 1290, 1280, 1270, 1260, 1250],
+                    baselineP95: [5000, 4950, 4900, 4870, 4840, 4810]
+                }
+            },
+            'R142-20Dec25-dashboard': {
+                runDate: '20th December, 2025',
+                totalQueries: 76,
+                uniqueQueries: 50,
+                outcome: { total: 34, succeeded: 30, failed: 2, blocked: 2, successRate: 88 },
+                speedupDistribution: [3, 6, 11, 9, 5],
+                topPerformers: [
+                    { name: 'dashboard_sales_daily', baseline: 12500, e6data: 1050, speedup: 11.9 },
+                    { name: 'dashboard_kpi_summary', baseline: 8300, e6data: 780, speedup: 10.6 },
+                    { name: 'dashboard_revenue_trend', baseline: 6900, e6data: 720, speedup: 9.6 },
+                    { name: 'dashboard_user_metrics', baseline: 5500, e6data: 680, speedup: 8.1 },
+                    { name: 'dashboard_conversion', baseline: 4300, e6data: 580, speedup: 7.4 }
+                ],
+                worstPerformers: [
+                    { name: 'dashboard_complex_agg', baseline: 1800, e6data: 2200, reason: 'Spill' },
+                    { name: 'dashboard_window_calc', baseline: 2200, e6data: 2500, reason: 'Memory' }
+                ],
+                trendData: {
+                    labels: ['Nov 25', 'Nov 30', 'Dec 5', 'Dec 10', 'Dec 15', 'Dec 20'],
+                    e6dataP50: [580, 540, 500, 470, 440, 420],
+                    e6dataP95: [1800, 1700, 1600, 1500, 1380, 1250],
+                    baselineP50: [1120, 1110, 1100, 1095, 1090, 1085],
+                    baselineP95: [3900, 3850, 3800, 3760, 3720, 3700]
+                }
+            },
+            // R138-15Dec25
+            'R138-15Dec25-all': {
+                runDate: '15th December, 2025',
+                totalQueries: 120,
+                uniqueQueries: 78,
+                outcome: { total: 48, succeeded: 41, failed: 5, blocked: 2, successRate: 85 },
+                speedupDistribution: [6, 12, 14, 10, 6],
+                topPerformers: [
+                    { name: 'dashboard_sales_daily', baseline: 12600, e6data: 1150, speedup: 11.0 },
+                    { name: 'agg_monthly_revenue', baseline: 9000, e6data: 1000, speedup: 9.0 },
+                    { name: 'user_cohort_analysis', baseline: 15400, e6data: 1950, speedup: 7.9 },
+                    { name: 'product_inventory_join', baseline: 6500, e6data: 900, speedup: 7.2 },
+                    { name: 'customer_ltv_calc', baseline: 9300, e6data: 1400, speedup: 6.6 }
+                ],
+                worstPerformers: [
+                    { name: 'complex_window_func', baseline: 2100, e6data: 3100, reason: 'Spill' },
+                    { name: 'large_cross_join', baseline: 4500, e6data: 5600, reason: 'Skew' },
+                    { name: 'nested_subquery_deep', baseline: 3200, e6data: 3800, reason: 'Missing Stats' },
+                    { name: 'high_cardinality_grp', baseline: 1800, e6data: 2100, reason: 'Memory' }
+                ],
+                trendData: {
+                    labels: ['Nov 20', 'Nov 25', 'Nov 30', 'Dec 5', 'Dec 10', 'Dec 15'],
+                    e6dataP50: [750, 700, 660, 620, 580, 540],
+                    e6dataP95: [2300, 2180, 2050, 1950, 1850, 1750],
+                    baselineP50: [1320, 1310, 1300, 1290, 1280, 1270],
+                    baselineP95: [5100, 5050, 5000, 4950, 4900, 4850]
+                }
+            },
+            'R138-15Dec25-dashboard': {
+                runDate: '15th December, 2025',
+                totalQueries: 74,
+                uniqueQueries: 48,
+                outcome: { total: 32, succeeded: 28, failed: 3, blocked: 1, successRate: 87 },
+                speedupDistribution: [3, 7, 10, 8, 4],
+                topPerformers: [
+                    { name: 'dashboard_sales_daily', baseline: 12600, e6data: 1150, speedup: 11.0 },
+                    { name: 'dashboard_kpi_summary', baseline: 8400, e6data: 850, speedup: 9.9 },
+                    { name: 'dashboard_revenue_trend', baseline: 7000, e6data: 780, speedup: 9.0 },
+                    { name: 'dashboard_user_metrics', baseline: 5600, e6data: 740, speedup: 7.6 },
+                    { name: 'dashboard_conversion', baseline: 4400, e6data: 640, speedup: 6.9 }
+                ],
+                worstPerformers: [
+                    { name: 'dashboard_complex_agg', baseline: 1800, e6data: 2300, reason: 'Spill' },
+                    { name: 'dashboard_window_calc', baseline: 2200, e6data: 2600, reason: 'Memory' }
+                ],
+                trendData: {
+                    labels: ['Nov 20', 'Nov 25', 'Nov 30', 'Dec 5', 'Dec 10', 'Dec 15'],
+                    e6dataP50: [620, 580, 540, 500, 470, 460],
+                    e6dataP95: [1950, 1850, 1750, 1650, 1520, 1450],
+                    baselineP50: [1140, 1130, 1120, 1110, 1105, 1100],
+                    baselineP95: [4000, 3950, 3900, 3850, 3800, 3760]
+                }
+            },
+            // R131-10Dec25
+            'R131-10Dec25-all': {
+                runDate: '10th December, 2025',
+                totalQueries: 115,
+                uniqueQueries: 74,
+                outcome: { total: 46, succeeded: 38, failed: 6, blocked: 2, successRate: 83 },
+                speedupDistribution: [7, 14, 12, 8, 5],
+                topPerformers: [
+                    { name: 'dashboard_sales_daily', baseline: 12700, e6data: 1280, speedup: 9.9 },
+                    { name: 'agg_monthly_revenue', baseline: 9100, e6data: 1100, speedup: 8.3 },
+                    { name: 'user_cohort_analysis', baseline: 15500, e6data: 2100, speedup: 7.4 },
+                    { name: 'product_inventory_join', baseline: 6600, e6data: 980, speedup: 6.7 },
+                    { name: 'customer_ltv_calc', baseline: 9400, e6data: 1500, speedup: 6.3 }
+                ],
+                worstPerformers: [
+                    { name: 'complex_window_func', baseline: 2100, e6data: 3300, reason: 'Spill' },
+                    { name: 'large_cross_join', baseline: 4500, e6data: 5900, reason: 'Skew' },
+                    { name: 'nested_subquery_deep', baseline: 3200, e6data: 4000, reason: 'Missing Stats' },
+                    { name: 'high_cardinality_grp', baseline: 1800, e6data: 2300, reason: 'Memory' },
+                    { name: 'json_extract_heavy', baseline: 980, e6data: 1200, reason: 'Memory' }
+                ],
+                trendData: {
+                    labels: ['Nov 15', 'Nov 20', 'Nov 25', 'Nov 30', 'Dec 5', 'Dec 10'],
+                    e6dataP50: [820, 780, 740, 700, 660, 620],
+                    e6dataP95: [2500, 2380, 2250, 2150, 2050, 1950],
+                    baselineP50: [1340, 1330, 1320, 1310, 1300, 1290],
+                    baselineP95: [5200, 5150, 5100, 5050, 5000, 4950]
+                }
+            },
+            'R131-10Dec25-dashboard': {
+                runDate: '10th December, 2025',
+                totalQueries: 70,
+                uniqueQueries: 45,
+                outcome: { total: 30, succeeded: 25, failed: 4, blocked: 1, successRate: 83 },
+                speedupDistribution: [4, 8, 9, 6, 3],
+                topPerformers: [
+                    { name: 'dashboard_sales_daily', baseline: 12700, e6data: 1280, speedup: 9.9 },
+                    { name: 'dashboard_kpi_summary', baseline: 8500, e6data: 920, speedup: 9.2 },
+                    { name: 'dashboard_revenue_trend', baseline: 7100, e6data: 850, speedup: 8.4 },
+                    { name: 'dashboard_user_metrics', baseline: 5700, e6data: 800, speedup: 7.1 },
+                    { name: 'dashboard_conversion', baseline: 4500, e6data: 700, speedup: 6.4 }
+                ],
+                worstPerformers: [
+                    { name: 'dashboard_complex_agg', baseline: 1800, e6data: 2400, reason: 'Spill' },
+                    { name: 'dashboard_window_calc', baseline: 2200, e6data: 2700, reason: 'Memory' },
+                    { name: 'dashboard_pivot_wide', baseline: 1400, e6data: 1650, reason: 'Missing Stats' }
+                ],
+                trendData: {
+                    labels: ['Nov 15', 'Nov 20', 'Nov 25', 'Nov 30', 'Dec 5', 'Dec 10'],
+                    e6dataP50: [680, 640, 600, 560, 520, 500],
+                    e6dataP95: [2100, 2000, 1900, 1800, 1700, 1600],
+                    baselineP50: [1160, 1150, 1140, 1130, 1120, 1115],
+                    baselineP95: [4100, 4050, 4000, 3950, 3900, 3850]
+                }
+            }
+        };
+
+        // Helper function to get data key
+        function getDataKey(runId, casetype) {
+            const key = `${runId}-${casetype}`;
+            if (sequentialMockData[key]) return key;
+            // Fallback to 'all' casetype for the run
+            const fallbackKey = `${runId}-all`;
+            if (sequentialMockData[fallbackKey]) return fallbackKey;
+            // Ultimate fallback
+            return 'R147-24Dec25-all';
+        }
+
+        function updateLatencyTable(tableId, data) {
+            const table = document.getElementById(tableId);
+            if (!table || !data) return;
+
+            const rows = table.querySelectorAll('tbody tr');
+            latencyPercentileOrder.forEach((percentile, index) => {
+                const row = rows[index];
+                if (!row) return;
+                const cell = row.querySelector('td.number');
+                if (cell) {
+                    cell.textContent = `${data[percentile].toLocaleString()}ms`;
+                }
+            });
+        }
+
+        function updateLatencyTablesForRun(runId) {
+            const data = latencyPercentilesByRun[runId] || latencyPercentilesByRun['R147-24Dec25'];
+            updateLatencyTable('planningLatencyTable', data.planning);
+            updateLatencyTable('executionLatencyTable', data.execution);
+            updateLatencyTable('elapsedLatencyTable', data.elapsed);
+        }
+
+        function updateResourceUtilizationForRun(runId) {
+            const data = resourceUtilizationByRun[runId] || resourceUtilizationByRun['R147-24Dec25'];
+            const table = document.getElementById('resourceUtilizationTable');
+            if (!table || !data) return;
+
+            const rows = table.querySelectorAll('tbody tr');
+            if (rows[0]) rows[0].querySelector('.number').textContent = `${data.plannerCores} cores`;
+            if (rows[1]) rows[1].querySelector('.number').textContent = `${data.executorCores} cores`;
+            if (rows[2]) rows[2].querySelector('.number').textContent = `${data.plannerMemory} Gb`;
+            if (rows[3]) rows[3].querySelector('.number').textContent = `${data.executorMemory} Gb`;
+        }
+
+        function updateErrorBucketingForRun(runId) {
+            const items = errorBucketsByRun[runId] || errorBucketsByRun['R147-24Dec25'];
+            const table = document.getElementById('errorBucketingTable');
+            if (!table) return;
+
+            const body = table.querySelector('tbody');
+            body.innerHTML = items.map((item, index) => `
+                <tr>
+                    <td class="number" style="text-align: center;">${index + 1}</td>
+                    <td>${item.error}</td>
+                    <td class="number">${item.count.toLocaleString()}</td>
+                </tr>
+            `).join('');
+        }
+
+        function buildFailureRow(item) {
+            const statusLabel = item.status === 'blocked' ? 'Blocked' : 'Failed';
+            const statusClass = item.status === 'blocked' ? 'blocked' : 'fail';
+            const engineClass = item.failedIn === 'baseline' ? 'baseline' : (item.failedIn === 'both' ? 'both' : 'e6data');
+            const engineLabel = item.failedIn === 'baseline' ? 'Baseline' : (item.failedIn === 'both' ? 'Both' : 'e6data');
+            const ownerClass = item.owner === 'customer' ? 'customer' : 'e6data';
+            const failureLabels = {
+                'sql-error': 'SQL Error',
+                'timeout': 'Timeout',
+                'data-access': 'Data Access',
+                'auth': 'Auth',
+                'resource': 'Resource'
+            };
+            const evidenceLink = item.evidence && item.evidence.label ? item.evidence.label : 'View';
+            const evidenceHref = item.evidence && item.evidence.href ? item.evidence.href : '#';
+
+            return `
+                <tr data-failure-type="${item.failureType}" data-owner="${item.owner}" data-status="${item.status}">
+                    <td><span class="query-name">${item.queryName}</span></td>
+                    <td><span class="status-badge ${statusClass}">${statusLabel}</span></td>
+                    <td><span class="failure-engine ${engineClass}">${engineLabel}</span></td>
+                    <td><span class="failure-type">${failureLabels[item.failureType] || item.failureType}</span></td>
+                    <td>${item.errorSummary}</td>
+                    <td><span class="owner-badge ${ownerClass}">${item.owner}</span></td>
+                    <td>${item.action}</td>
+                    <td class="number">
+                        <a href="${evidenceHref}" class="action-link">
+                            ${evidenceLink}
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+                        </a>
+                    </td>
+                </tr>
+            `;
+        }
+
+        function buildExecStatusRow(item) {
+            const statusLabel = item.status === 'pass' ? 'Success' : (item.status === 'blocked' ? 'Blocked' : 'Failed');
+            const statusClass = item.status === 'pass' ? 'pass' : (item.status === 'blocked' ? 'blocked' : 'fail');
+            const errorMessage = item.errorMessage || '—';
+            const errorClass = item.errorClass || '—';
+
+            return `
+                <tr data-status="${item.status}"
+                    data-queryhash="${item.hash}"
+                    data-queryid="${item.queryId}"
+                    data-queue="${item.queueMs}"
+                    data-parsing="${item.parsingMs}"
+                    data-execution="${item.executionMs}"
+                    data-elapsed="${item.elapsedMs}"
+                    data-rowcount="${item.rowCount}"
+                    data-runid="${item.runId}"
+                    data-runtimestamp="${item.runTimestamp}"
+                    data-runtag="${item.runTag}">
+                    <td class="number"><code>${item.hash}</code></td>
+                    <td class="number">${item.queryId}</td>
+                    <td><span class="query-name">${item.queryName}</span></td>
+                    <td class="number">${item.queueMs.toLocaleString()}</td>
+                    <td class="number">${item.parsingMs.toLocaleString()}</td>
+                    <td class="number">${item.executionMs.toLocaleString()}</td>
+                    <td class="number">${item.elapsedMs.toLocaleString()}</td>
+                    <td class="number">${item.rowCount.toLocaleString()}</td>
+                    <td class="muted">${errorMessage}</td>
+                    <td class="muted">${errorClass}</td>
+                    <td><a href="${item.grafanaQueryUrl}" class="grafana-link" title="Query URL">🔗 View</a></td>
+                    <td><a href="${item.grafanaMetricsUrl}" class="grafana-link" title="Metrics URL">📈 View</a></td>
+                    <td class="number">${item.runId}</td>
+                    <td class="number">${item.runTimestamp}</td>
+                    <td><span class="status-badge ${statusClass}">${statusLabel}</span></td>
+                    <td class="number">${item.runTag}</td>
+                </tr>
+            `;
+        }
+
+        function updateExecStatusTableForRun(runId) {
+            const items = execStatusByRun[runId] || execStatusByRun['R147-24Dec25'];
+            execTableBody.innerHTML = items.map(buildExecStatusRow).join('');
+            sortExecRows();
+            applyExecFilters();
+        }
+
+        // Update page with new data
+        function updateSequentialPage() {
+            const runId = sequentialRunFilter.value;
+            const casetype = casetypeFilter.value;
+            const dataKey = getDataKey(runId, casetype);
+            const data = sequentialMockData[dataKey];
+
+            if (!data) return;
+
+            // Update run info cards (only if present)
+            const runInfoValues = document.querySelectorAll('.run-info-value');
+            const totalQueries = data.outcome.total || 0;
+            const succeededQueries = data.outcome.succeeded || 0;
+            const failedQueries = (data.outcome.failed || 0) + (data.outcome.blocked || 0);
+            const successRate = totalQueries ? Math.round((succeededQueries / totalQueries) * 100) : 0;
+            const failureRate = totalQueries ? Math.round((failedQueries / totalQueries) * 100) : 0;
+
+            if (runInfoValues[0]) runInfoValues[0].textContent = `${totalQueries} queries`;
+            if (runInfoValues[1]) runInfoValues[1].textContent = `${succeededQueries} queries`;
+            if (runInfoValues[2]) runInfoValues[2].textContent = `${failedQueries} queries`;
+            if (runInfoValues[3]) runInfoValues[3].textContent = `${successRate}%`;
+            if (runInfoValues[4]) runInfoValues[4].textContent = `${failureRate}%`;
+
+            // Update speedup distribution chart
+            speedupChart.data.datasets[0].data = data.speedupDistribution;
+            speedupChart.update();
+
+            // Update trend chart
+            trendChart.data.labels = data.trendData.labels;
+            trendChart.data.datasets[0].data = data.trendData.e6dataP50;
+            trendChart.data.datasets[1].data = data.trendData.e6dataP95;
+            trendChart.data.datasets[2].data = data.trendData.baselineP50;
+            trendChart.data.datasets[3].data = data.trendData.baselineP95;
+            trendChart.update();
+
+            updateLatencyTablesForRun(runId);
+            updateResourceUtilizationForRun(runId);
+            updateErrorBucketingForRun(runId);
+            updateExecStatusTableForRun(runId);
+
+            // Update top performers table
+            const topTableBody = document.querySelector('.tables-row .table-card:first-child tbody');
+            topTableBody.innerHTML = data.topPerformers.map((q, index) => `
+                <tr>
+                    <td class="number">Q${String(index + 1).padStart(3, '0')}</td>
+                    <td><span class="query-name">${q.name}</span></td>
+                    <td class="number">${q.baseline.toLocaleString()}ms</td>
+                    <td class="number">${q.e6data.toLocaleString()}ms</td>
+                    <td class="number"><span class="speedup-badge positive"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="18 15 12 9 6 15"></polyline></svg>${q.speedup}x</span></td>
+                </tr>
+            `).join('');
+
+            // Update worst performers table
+            const worstTableBody = document.querySelector('.tables-row .table-card:last-child tbody');
+            worstTableBody.innerHTML = data.worstPerformers.map((q, index) => `
+                <tr>
+                    <td class="number">Q${String(index + 41).padStart(3, '0')}</td>
+                    <td><span class="query-name">${q.name}</span></td>
+                    <td class="number">${q.baseline.toLocaleString()}ms</td>
+                    <td class="number">${q.e6data.toLocaleString()}ms</td>
+                </tr>
+            `).join('');
+        }
+
+        // Add event listeners for filters
+        sequentialRunFilter.addEventListener('change', updateSequentialPage);
+        casetypeFilter.addEventListener('change', updateSequentialPage);
+        updateSequentialPage();
+    </script>
+</body>
+</html>

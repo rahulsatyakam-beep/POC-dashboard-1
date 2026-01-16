@@ -1,0 +1,1495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>e6data POC Dashboard - Soak Runs (24h)</title>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #0a0e14;
+            --bg-secondary: #121820;
+            --bg-tertiary: #1a222d;
+            --bg-card: #161d27;
+            --border-color: #2a3544;
+            --text-primary: #f0f4f8;
+            --text-secondary: #8b98a8;
+            --text-muted: #5a6878;
+            --accent-cyan: #00d4ff;
+            --accent-cyan-dim: rgba(0, 212, 255, 0.15);
+            --accent-green: #00e676;
+            --accent-green-dim: rgba(0, 230, 118, 0.15);
+            --accent-orange: #ff9100;
+            --accent-orange-dim: rgba(255, 145, 0, 0.15);
+            --accent-red: #ff5252;
+            --accent-red-dim: rgba(255, 82, 82, 0.15);
+            --accent-purple: #b388ff;
+            --accent-purple-dim: rgba(179, 136, 255, 0.15);
+            --accent-yellow: #ffea00;
+            --accent-yellow-dim: rgba(255, 234, 0, 0.15);
+            --gradient-glow: linear-gradient(135deg, rgba(0, 212, 255, 0.1) 0%, rgba(179, 136, 255, 0.05) 100%);
+        }
+
+        body {
+            font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            line-height: 1.5;
+        }
+
+        /* Header Strip */
+        .header-strip {
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border-color);
+            padding: 0;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 32px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo-mark {
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, var(--accent-cyan) 0%, var(--accent-purple) 100%);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'IBM Plex Mono', monospace;
+            font-weight: 700;
+            font-size: 14px;
+            color: var(--bg-primary);
+        }
+
+        .logo-text {
+            font-weight: 600;
+            font-size: 18px;
+            color: var(--text-primary);
+        }
+
+        .logo-text span {
+            color: var(--accent-cyan);
+        }
+
+        .poc-info {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding-left: 24px;
+            border-left: 1px solid var(--border-color);
+        }
+
+        .poc-name {
+            font-size: 15px;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        .poc-env {
+            font-size: 12px;
+            font-family: 'IBM Plex Mono', monospace;
+            color: var(--text-muted);
+            background: var(--bg-tertiary);
+            padding: 4px 10px;
+            border-radius: 4px;
+        }
+
+        .deployment-mode {
+            font-size: 11px;
+            font-family: 'IBM Plex Mono', monospace;
+            font-weight: 500;
+            color: var(--accent-purple);
+            background: var(--accent-purple-dim);
+            padding: 4px 10px;
+            border-radius: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stage-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            background: var(--accent-cyan-dim);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--accent-cyan);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stage-badge::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            background: var(--accent-cyan);
+            border-radius: 50%;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .last-updated {
+            font-size: 12px;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .last-updated svg {
+            width: 14px;
+            height: 14px;
+            opacity: 0.6;
+        }
+
+        .customer-select {
+            position: relative;
+        }
+
+        .customer-select select {
+            appearance: none;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 10px 40px 10px 14px;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-primary);
+            cursor: pointer;
+            min-width: 180px;
+            transition: all 0.2s ease;
+        }
+
+        .customer-select select:hover {
+            border-color: var(--accent-cyan);
+        }
+
+        .customer-select select:focus {
+            outline: none;
+            border-color: var(--accent-cyan);
+            box-shadow: 0 0 0 3px var(--accent-cyan-dim);
+        }
+
+        .customer-select::after {
+            content: '';
+            position: absolute;
+            right: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 0;
+            height: 0;
+            border-left: 5px solid transparent;
+            border-right: 5px solid transparent;
+            border-top: 5px solid var(--text-secondary);
+            pointer-events: none;
+        }
+
+        /* Filters Bar */
+        .filters-bar {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 12px 32px;
+            background: var(--bg-tertiary);
+            overflow-x: auto;
+        }
+
+        .filter-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .filter-label {
+            font-size: 11px;
+            font-weight: 500;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .filter-select {
+            appearance: none;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 8px 30px 8px 12px;
+            font-family: inherit;
+            font-size: 12px;
+            color: var(--text-primary);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='%238b98a8' d='M5 6L0 0h10z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 10px center;
+        }
+
+        .filter-select:hover {
+            border-color: var(--text-secondary);
+        }
+
+        .filter-select:focus {
+            outline: none;
+            border-color: var(--accent-cyan);
+        }
+
+        .filter-static {
+            display: inline-flex;
+            align-items: center;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 8px 12px;
+            font-size: 12px;
+            color: var(--text-primary);
+        }
+
+        .filter-input {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 8px 12px;
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--accent-cyan);
+            width: 100px;
+            text-align: center;
+        }
+
+        .filter-input:read-only {
+            cursor: default;
+            background: var(--bg-secondary);
+        }
+
+        .filter-divider {
+            width: 1px;
+            height: 24px;
+            background: var(--border-color);
+            flex-shrink: 0;
+        }
+
+        /* Navigation */
+        .nav-container {
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .nav-tabs {
+            display: flex;
+            padding: 0 32px;
+            gap: 0;
+            overflow-x: auto;
+        }
+
+        .nav-tab {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 16px 24px;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            text-decoration: none;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+            position: relative;
+        }
+
+        .nav-tab:hover {
+            color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .nav-tab.active {
+            color: var(--accent-cyan);
+            border-bottom-color: var(--accent-cyan);
+        }
+
+        .nav-tab svg {
+            width: 16px;
+            height: 16px;
+            opacity: 0.7;
+        }
+
+        .nav-tab.active svg {
+            opacity: 1;
+        }
+
+        .nav-tab-badge {
+            font-size: 10px;
+            font-weight: 600;
+            padding: 2px 6px;
+            background: var(--accent-orange-dim);
+            color: var(--accent-orange);
+            border-radius: 10px;
+        }
+
+        /* Main Content Area */
+        .main-content {
+            padding: 32px;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        /* Page Title */
+        .page-header {
+            margin-bottom: 32px;
+        }
+
+        .page-title {
+            font-size: 24px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+        }
+
+        .page-subtitle {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        /* Section Title */
+        .section-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .section-title::before {
+            content: '';
+            width: 3px;
+            height: 18px;
+            background: var(--accent-cyan);
+            border-radius: 2px;
+        }
+
+        .section-subtitle {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-top: -16px;
+            margin-bottom: 20px;
+            padding-left: 13px;
+        }
+
+        /* Soak Run Summary Cards */
+        .soak-summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 16px;
+            margin-bottom: 32px;
+        }
+
+        .soak-stat {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 20px;
+            position: relative;
+        }
+
+        .soak-stat::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            border-radius: 12px 12px 0 0;
+        }
+
+        .soak-stat.cyan::before { background: var(--accent-cyan); }
+        .soak-stat.green::before { background: var(--accent-green); }
+        .soak-stat.purple::before { background: var(--accent-purple); }
+        .soak-stat.orange::before { background: var(--accent-orange); }
+
+        .soak-stat-label {
+            font-size: 11px;
+            font-weight: 500;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+
+        .soak-stat-value {
+            font-size: 28px;
+            font-weight: 700;
+            font-family: 'IBM Plex Mono', monospace;
+            line-height: 1;
+            margin-bottom: 4px;
+        }
+
+        .soak-stat-value.cyan { color: var(--accent-cyan); }
+        .soak-stat-value.green { color: var(--accent-green); }
+        .soak-stat-value.purple { color: var(--accent-purple); }
+        .soak-stat-value.orange { color: var(--accent-orange); }
+
+        .soak-stat-detail {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        /* Hero Chart Card */
+        .hero-chart-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 32px;
+        }
+
+        .hero-chart-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            margin-bottom: 24px;
+        }
+
+        .hero-chart-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+        }
+
+        .hero-chart-subtitle {
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .hero-chart-legend {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .legend-line {
+            width: 24px;
+            height: 3px;
+            border-radius: 2px;
+        }
+
+        .legend-line.cyan { background: var(--accent-cyan); }
+        .legend-line.purple { background: var(--accent-purple); }
+        .legend-line.orange { background: var(--accent-orange); }
+        .legend-line.dashed {
+            background: repeating-linear-gradient(
+                90deg,
+                var(--text-muted) 0px,
+                var(--text-muted) 4px,
+                transparent 4px,
+                transparent 8px
+            );
+        }
+
+        .legend-area {
+            width: 24px;
+            height: 12px;
+            border-radius: 2px;
+            opacity: 0.3;
+        }
+
+        .legend-area.green { background: var(--accent-green); }
+
+        .hero-chart-container {
+            height: 400px;
+            position: relative;
+        }
+
+        /* Charts Grid */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-bottom: 32px;
+        }
+
+        .chart-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 24px;
+        }
+
+        .chart-card.full-width {
+            grid-column: span 2;
+        }
+
+        .chart-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+
+        .chart-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .chart-subtitle {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        .chart-container {
+            height: 280px;
+            position: relative;
+        }
+
+        .grafana-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+            font-size: 13px;
+            color: var(--accent-cyan);
+            opacity: 0.85;
+            transition: opacity 0.2s ease;
+        }
+
+        .grafana-link:hover {
+            opacity: 1;
+            text-decoration: underline;
+        }
+
+        /* Data Table */
+        .stats-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        .stats-table th {
+            text-align: left;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--border-color);
+            background: var(--bg-tertiary);
+        }
+
+        .stats-table th:first-child {
+            border-radius: 6px 0 0 6px;
+        }
+
+        .stats-table th:last-child {
+            border-radius: 0 6px 6px 0;
+        }
+
+        .stats-table td {
+            padding: 12px;
+            border-bottom: 1px solid var(--border-color);
+            color: var(--text-primary);
+        }
+
+        .stats-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .stats-table td.number {
+            font-family: 'IBM Plex Mono', monospace;
+            font-weight: 500;
+        }
+
+        .stats-table td.success { color: var(--accent-green); }
+        .stats-table td.warning { color: var(--accent-orange); }
+        .stats-table td.error { color: var(--accent-red); }
+
+        /* Time Period Badge */
+        .time-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 10px;
+            background: var(--bg-tertiary);
+            border-radius: 12px;
+            font-size: 11px;
+            font-family: 'IBM Plex Mono', monospace;
+            color: var(--text-secondary);
+        }
+
+        /* Status indicators */
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 8px;
+        }
+
+        .status-dot.healthy { background: var(--accent-green); }
+        .status-dot.degraded { background: var(--accent-orange); }
+        .status-dot.critical { background: var(--accent-red); }
+
+
+        /* Scrollbar Styling */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-primary);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--text-muted);
+        }
+
+        /* Responsive */
+        @media (max-width: 1200px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+            .chart-card.full-width {
+                grid-column: span 1;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header Strip -->
+    <header class="header-strip">
+        <div class="header-top">
+            <div class="header-left">
+                <div class="logo">
+                    <div class="logo-mark">e6</div>
+                    <div class="logo-text">e6<span>data</span></div>
+                </div>
+                <div class="poc-info">
+                    <span class="poc-name">Freshworks – POC</span>
+                    <span class="poc-env">US-EAST-1</span>
+                    <span class="deployment-mode">Serverless</span>
+                    <span class="stage-badge">Meet Success Criterion</span>
+                </div>
+            </div>
+            <div class="header-right">
+                <div class="last-updated">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <polyline points="12 6 12 12 16 14"></polyline>
+                    </svg>
+                    Last updated: Jan 13, 2026 at 14:32 IST
+                </div>
+                <div class="customer-select">
+                    <select>
+                        <option value="freshworks" selected>Freshworks</option>
+                        <option value="cisco">Cisco</option>
+                        <option value="condenast">Condé Nast</option>
+                        <option value="acme">Acme Retail</option>
+                        <option value="techcorp">TechCorp Inc</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filters Bar -->
+        <div class="filters-bar">
+            <div class="filter-group">
+                <span class="filter-label">Soak Run</span>
+                <select class="filter-select" id="soakRunFilter">
+                    <option value="S024-28Dec25" data-duration="24" selected>S024-28Dec25</option>
+                    <option value="S019-21Dec25" data-duration="24">S019-21Dec25</option>
+                    <option value="S012-14Dec25" data-duration="12">S012-14Dec25</option>
+                    <option value="S008-07Dec25" data-duration="8">S008-07Dec25</option>
+                </select>
+            </div>
+            <div class="filter-divider"></div>
+            <div class="filter-group">
+                <span class="filter-label">Duration</span>
+                <input type="text" class="filter-input" id="durationDisplay" value="24 hours" readonly>
+            </div>
+            <div class="filter-divider"></div>
+            <div class="filter-group">
+                <span class="filter-label">Query Casetype</span>
+                <select class="filter-select">
+                    <option value="all" selected>All Types</option>
+                    <option value="dashboard">Dashboard</option>
+                    <option value="adhoc">Ad-hoc</option>
+                    <option value="aiml">AI-ML</option>
+                </select>
+            </div>
+            <div class="filter-divider"></div>
+            <div class="filter-group">
+                <span class="filter-label">Baseline Engine</span>
+                <div class="filter-static">Databricks</div>
+            </div>
+            <div class="filter-divider"></div>
+            <div class="filter-group">
+                <span class="filter-label">Environment</span>
+                <select class="filter-select">
+                    <option value="staging">Staging</option>
+                    <option value="preprod" selected>Pre-Prod</option>
+                    <option value="prod">Production</option>
+                </select>
+            </div>
+        </div>
+    </header>
+
+    <!-- Navigation -->
+    <nav class="nav-container">
+        <div class="nav-tabs">
+            <a href="index.html" class="nav-tab">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="7" height="7"></rect>
+                    <rect x="14" y="3" width="7" height="7"></rect>
+                    <rect x="14" y="14" width="7" height="7"></rect>
+                    <rect x="3" y="14" width="7" height="7"></rect>
+                </svg>
+                Executive Scorecard
+            </a>
+            <a href="sequential.html" class="nav-tab">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+                </svg>
+                Sequential Runs
+            </a>
+            <a href="concurrency.html" class="nav-tab">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="20" x2="18" y2="10"></line>
+                    <line x1="12" y1="20" x2="12" y2="4"></line>
+                    <line x1="6" y1="20" x2="6" y2="14"></line>
+                </svg>
+                Concurrency & Scale
+                <span class="nav-tab-badge">New</span>
+            </a>
+            <a href="soak.html" class="nav-tab active">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48l2.83 2.83M2 12h4m12 0h4M4.93 19.07l2.83-2.83m8.48-8.48l2.83-2.83"></path>
+                </svg>
+                Soak Runs (24h)
+            </a>
+            <a href="#" class="nav-tab">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="12" y1="1" x2="12" y2="23"></line>
+                    <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+                </svg>
+                Cost Analysis
+            </a>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <div class="page-header">
+            <h1 class="page-title">Soak Runs (24h)</h1>
+            <p class="page-subtitle">Long-duration stability testing — capacity utilization, latency drift, and system health over time</p>
+        </div>
+
+        <!-- Soak Run Summary -->
+        <div class="soak-summary">
+            <div class="soak-stat cyan">
+                <div class="soak-stat-label">Total Duration</div>
+                <div class="soak-stat-value cyan" id="totalDuration">24h</div>
+                <div class="soak-stat-detail">Continuous run</div>
+            </div>
+            <div class="soak-stat green">
+                <div class="soak-stat-label">Total Queries</div>
+                <div class="soak-stat-value green" id="totalQueries">48,240</div>
+                <div class="soak-stat-detail">~33.5 qpm avg</div>
+            </div>
+            <div class="soak-stat green">
+                <div class="soak-stat-label">Success Rate</div>
+                <div class="soak-stat-value green" id="successRate">99.4%</div>
+                <div class="soak-stat-detail">48,010 succeeded</div>
+            </div>
+            <div class="soak-stat cyan">
+                <div class="soak-stat-label">Latency (p95)</div>
+                <div class="soak-stat-value cyan" id="avgLatency">1,420ms</div>
+                <div class="soak-stat-detail">Stable throughout</div>
+            </div>
+        </div>
+
+        <!-- Hero Chart: Demand vs Provisioned Capacity -->
+        <div class="hero-chart-card">
+            <div class="hero-chart-header">
+                <div>
+                    <h2 class="hero-chart-title">Demand vs Provisioned Capacity Over Time</h2>
+                    <p class="hero-chart-subtitle">Shows how e6data scales compute to meet incoming query demand throughout the 24-hour soak test</p>
+                </div>
+                <div class="hero-chart-legend">
+                    <div class="legend-item">
+                        <span class="legend-line cyan"></span>
+                        Query Demand (QPS)
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-line purple"></span>
+                        e6data Provisioned
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-line orange"></span>
+                        Baseline Provisioned
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-line dashed"></span>
+                        Max Capacity Limit
+                    </div>
+                </div>
+            </div>
+            <div class="hero-chart-container">
+                <canvas id="heroChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Stability Metrics -->
+        <h2 class="section-title">System Stability Metrics</h2>
+        <p class="section-subtitle">Live stability signals are tracked in Grafana.</p>
+        <a class="grafana-link" href="#" target="_blank" rel="noopener">Open Grafana dashboard →</a>
+
+        <!-- Latency Over Time & Throughput Charts -->
+        <h2 class="section-title">Performance Over Time</h2>
+        <div class="charts-grid">
+            <div class="chart-card">
+                <div class="chart-header">
+                    <div>
+                        <h3 class="chart-title">Latency Over Time (p50, p95)</h3>
+                        <p class="chart-subtitle">Monitors latency drift during extended operation</p>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="latencyTimeChart"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-card">
+                <div class="chart-header">
+                    <div>
+                        <h3 class="chart-title">Throughput Over Time</h3>
+                        <p class="chart-subtitle">Queries processed per minute throughout the soak test</p>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="throughputTimeChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Hourly Stats Table -->
+        <h2 class="section-title">Hourly Performance Breakdown</h2>
+        <div class="chart-card" style="margin-bottom: 32px;">
+            <div class="stats-table-container" style="max-height: 400px; overflow-y: auto;">
+                <table class="stats-table">
+                    <thead>
+                        <tr>
+                            <th>Time Period</th>
+                            <th>Queries</th>
+                            <th>Success Rate</th>
+                            <th>p50 Latency</th>
+                            <th>p95 Latency</th>
+                            <th>Throughput</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><span class="time-badge">00:00 - 01:00</span></td>
+                            <td class="number">1,842</td>
+                            <td class="number success">99.6%</td>
+                            <td class="number">565ms</td>
+                            <td class="number">1,620ms</td>
+                            <td class="number">30.7 qpm</td>
+                            <td><span class="status-dot healthy"></span>Healthy</td>
+                        </tr>
+                        <tr>
+                            <td><span class="time-badge">01:00 - 02:00</span></td>
+                            <td class="number">1,756</td>
+                            <td class="number success">99.7%</td>
+                            <td class="number">558ms</td>
+                            <td class="number">1,590ms</td>
+                            <td class="number">29.3 qpm</td>
+                            <td><span class="status-dot healthy"></span>Healthy</td>
+                        </tr>
+                        <tr>
+                            <td><span class="time-badge">02:00 - 03:00</span></td>
+                            <td class="number">1,624</td>
+                            <td class="number success">99.8%</td>
+                            <td class="number">542ms</td>
+                            <td class="number">1,540ms</td>
+                            <td class="number">27.1 qpm</td>
+                            <td><span class="status-dot healthy"></span>Healthy</td>
+                        </tr>
+                        <tr>
+                            <td><span class="time-badge">03:00 - 04:00</span></td>
+                            <td class="number">1,512</td>
+                            <td class="number success">99.9%</td>
+                            <td class="number">535ms</td>
+                            <td class="number">1,480ms</td>
+                            <td class="number">25.2 qpm</td>
+                            <td><span class="status-dot healthy"></span>Healthy</td>
+                        </tr>
+                        <tr>
+                            <td><span class="time-badge">04:00 - 05:00</span></td>
+                            <td class="number">1,428</td>
+                            <td class="number success">99.9%</td>
+                            <td class="number">528ms</td>
+                            <td class="number">1,450ms</td>
+                            <td class="number">23.8 qpm</td>
+                            <td><span class="status-dot healthy"></span>Healthy</td>
+                        </tr>
+                        <tr>
+                            <td><span class="time-badge">05:00 - 06:00</span></td>
+                            <td class="number">1,356</td>
+                            <td class="number success">99.8%</td>
+                            <td class="number">532ms</td>
+                            <td class="number">1,460ms</td>
+                            <td class="number">22.6 qpm</td>
+                            <td><span class="status-dot healthy"></span>Healthy</td>
+                        </tr>
+                        <tr>
+                            <td><span class="time-badge">06:00 - 07:00</span></td>
+                            <td class="number">1,680</td>
+                            <td class="number success">99.7%</td>
+                            <td class="number">548ms</td>
+                            <td class="number">1,580ms</td>
+                            <td class="number">28.0 qpm</td>
+                            <td><span class="status-dot healthy"></span>Healthy</td>
+                        </tr>
+                        <tr>
+                            <td><span class="time-badge">07:00 - 08:00</span></td>
+                            <td class="number">2,124</td>
+                            <td class="number success">99.5%</td>
+                            <td class="number">572ms</td>
+                            <td class="number">1,720ms</td>
+                            <td class="number">35.4 qpm</td>
+                            <td><span class="status-dot healthy"></span>Healthy</td>
+                        </tr>
+                        <tr>
+                            <td><span class="time-badge">08:00 - 09:00</span></td>
+                            <td class="number">2,580</td>
+                            <td class="number success">99.3%</td>
+                            <td class="number">598ms</td>
+                            <td class="number">1,850ms</td>
+                            <td class="number">43.0 qpm</td>
+                            <td><span class="status-dot healthy"></span>Healthy</td>
+                        </tr>
+                        <tr>
+                            <td><span class="time-badge">09:00 - 10:00</span></td>
+                            <td class="number">2,940</td>
+                            <td class="number warning">98.2%</td>
+                            <td class="number warning">685ms</td>
+                            <td class="number warning">2,420ms</td>
+                            <td class="number">49.0 qpm</td>
+                            <td><span class="status-dot degraded"></span>Degraded</td>
+                        </tr>
+                        <tr>
+                            <td><span class="time-badge">10:00 - 11:00</span></td>
+                            <td class="number">2,856</td>
+                            <td class="number success">99.4%</td>
+                            <td class="number">612ms</td>
+                            <td class="number">1,920ms</td>
+                            <td class="number">47.6 qpm</td>
+                            <td><span class="status-dot healthy"></span>Healthy</td>
+                        </tr>
+                        <tr>
+                            <td><span class="time-badge">11:00 - 12:00</span></td>
+                            <td class="number">2,724</td>
+                            <td class="number success">99.5%</td>
+                            <td class="number">605ms</td>
+                            <td class="number">1,880ms</td>
+                            <td class="number">45.4 qpm</td>
+                            <td><span class="status-dot healthy"></span>Healthy</td>
+                        </tr>
+                        <tr>
+                            <td><span class="time-badge">12:00 - 13:00</span></td>
+                            <td class="number">2,412</td>
+                            <td class="number success">99.6%</td>
+                            <td class="number">588ms</td>
+                            <td class="number">1,780ms</td>
+                            <td class="number">40.2 qpm</td>
+                            <td><span class="status-dot healthy"></span>Healthy</td>
+                        </tr>
+                        <tr>
+                            <td><span class="time-badge">13:00 - 14:00</span></td>
+                            <td class="number">2,340</td>
+                            <td class="number success">99.7%</td>
+                            <td class="number">575ms</td>
+                            <td class="number">1,740ms</td>
+                            <td class="number">39.0 qpm</td>
+                            <td><span class="status-dot healthy"></span>Healthy</td>
+                        </tr>
+                        <tr>
+                            <td><span class="time-badge">14:00 - 15:00</span></td>
+                            <td class="number">2,520</td>
+                            <td class="number success">99.5%</td>
+                            <td class="number">592ms</td>
+                            <td class="number">1,820ms</td>
+                            <td class="number">42.0 qpm</td>
+                            <td><span class="status-dot healthy"></span>Healthy</td>
+                        </tr>
+                        <tr>
+                            <td><span class="time-badge">15:00 - 16:00</span></td>
+                            <td class="number">2,688</td>
+                            <td class="number warning">98.8%</td>
+                            <td class="number warning">658ms</td>
+                            <td class="number warning">2,180ms</td>
+                            <td class="number">44.8 qpm</td>
+                            <td><span class="status-dot degraded"></span>Degraded</td>
+                        </tr>
+                        <tr>
+                            <td><span class="time-badge">16:00 - 17:00</span></td>
+                            <td class="number">2,796</td>
+                            <td class="number success">99.4%</td>
+                            <td class="number">608ms</td>
+                            <td class="number">1,900ms</td>
+                            <td class="number">46.6 qpm</td>
+                            <td><span class="status-dot healthy"></span>Healthy</td>
+                        </tr>
+                        <tr>
+                            <td><span class="time-badge">17:00 - 18:00</span></td>
+                            <td class="number">2,652</td>
+                            <td class="number success">99.5%</td>
+                            <td class="number">595ms</td>
+                            <td class="number">1,840ms</td>
+                            <td class="number">44.2 qpm</td>
+                            <td><span class="status-dot healthy"></span>Healthy</td>
+                        </tr>
+                        <tr>
+                            <td><span class="time-badge">18:00 - 19:00</span></td>
+                            <td class="number">2,484</td>
+                            <td class="number success">99.6%</td>
+                            <td class="number">582ms</td>
+                            <td class="number">1,760ms</td>
+                            <td class="number">41.4 qpm</td>
+                            <td><span class="status-dot healthy"></span>Healthy</td>
+                        </tr>
+                        <tr>
+                            <td><span class="time-badge">19:00 - 20:00</span></td>
+                            <td class="number">2,316</td>
+                            <td class="number success">99.7%</td>
+                            <td class="number">568ms</td>
+                            <td class="number">1,680ms</td>
+                            <td class="number">38.6 qpm</td>
+                            <td><span class="status-dot healthy"></span>Healthy</td>
+                        </tr>
+                        <tr>
+                            <td><span class="time-badge">20:00 - 21:00</span></td>
+                            <td class="number">2,148</td>
+                            <td class="number success">99.6%</td>
+                            <td class="number">558ms</td>
+                            <td class="number">1,620ms</td>
+                            <td class="number">35.8 qpm</td>
+                            <td><span class="status-dot healthy"></span>Healthy</td>
+                        </tr>
+                        <tr>
+                            <td><span class="time-badge">21:00 - 22:00</span></td>
+                            <td class="number">2,016</td>
+                            <td class="number success">99.7%</td>
+                            <td class="number">548ms</td>
+                            <td class="number">1,580ms</td>
+                            <td class="number">33.6 qpm</td>
+                            <td><span class="status-dot healthy"></span>Healthy</td>
+                        </tr>
+                        <tr>
+                            <td><span class="time-badge">22:00 - 23:00</span></td>
+                            <td class="number">1,920</td>
+                            <td class="number success">99.8%</td>
+                            <td class="number">542ms</td>
+                            <td class="number">1,560ms</td>
+                            <td class="number">32.0 qpm</td>
+                            <td><span class="status-dot healthy"></span>Healthy</td>
+                        </tr>
+                        <tr>
+                            <td><span class="time-badge">23:00 - 00:00</span></td>
+                            <td class="number">1,866</td>
+                            <td class="number success">99.7%</td>
+                            <td class="number">552ms</td>
+                            <td class="number">1,600ms</td>
+                            <td class="number">31.1 qpm</td>
+                            <td><span class="status-dot healthy"></span>Healthy</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        // Chart.js global defaults
+        Chart.defaults.color = '#8b98a8';
+        Chart.defaults.borderColor = '#2a3544';
+        Chart.defaults.font.family = "'IBM Plex Sans', sans-serif";
+
+        // Generate time labels for 24 hours (every 30 min)
+        const timeLabels = [];
+        for (let h = 0; h < 24; h++) {
+            timeLabels.push(`${h.toString().padStart(2, '0')}:00`);
+            timeLabels.push(`${h.toString().padStart(2, '0')}:30`);
+        }
+
+        // Generate realistic demand data (higher during business hours)
+        const demandData = [
+            12, 11, 10, 9, 8, 8, 7, 7, 7, 6, 6, 6, // 00:00 - 05:30 (low)
+            8, 10, 14, 18, 24, 30, 35, 42, 48, 52, // 06:00 - 10:30 (ramp up)
+            50, 48, 45, 42, 40, 38, 42, 45, 48, 52, // 11:00 - 15:30 (peak)
+            48, 45, 42, 38, 35, 32, 28, 25, 22, 20, // 16:00 - 20:30 (wind down)
+            18, 16, 14, 12, 11, 10, 9, 8           // 21:00 - 23:30 (low)
+        ];
+
+        // Provisioned capacity - e6data (follows demand with headroom, efficient scaling)
+        const e6dataCapacityData = demandData.map(d => Math.max(20, Math.ceil(d * 1.3)));
+
+        // Provisioned capacity - Baseline (less efficient, over-provisions more)
+        const baselineCapacityData = demandData.map(d => Math.max(35, Math.ceil(d * 1.8)));
+
+        // Max capacity line
+        const maxCapacity = 100;
+
+        // Hero Chart: Demand vs Provisioned Capacity
+        const heroCtx = document.getElementById('heroChart').getContext('2d');
+        new Chart(heroCtx, {
+            type: 'line',
+            data: {
+                labels: timeLabels,
+                datasets: [
+                    {
+                        label: 'Query Demand (QPS)',
+                        data: demandData,
+                        borderColor: 'rgba(0, 212, 255, 1)',
+                        backgroundColor: 'rgba(0, 212, 255, 0.15)',
+                        fill: true,
+                        tension: 0.4,
+                        pointRadius: 0,
+                        pointHoverRadius: 5,
+                        borderWidth: 2,
+                        order: 3
+                    },
+                    {
+                        label: 'e6data Provisioned',
+                        data: e6dataCapacityData,
+                        borderColor: 'rgba(179, 136, 255, 1)',
+                        backgroundColor: 'rgba(179, 136, 255, 0.05)',
+                        fill: false,
+                        tension: 0.4,
+                        pointRadius: 0,
+                        pointHoverRadius: 5,
+                        borderWidth: 2.5,
+                        order: 2
+                    },
+                    {
+                        label: 'Baseline Provisioned',
+                        data: baselineCapacityData,
+                        borderColor: 'rgba(255, 145, 0, 0.8)',
+                        backgroundColor: 'rgba(255, 145, 0, 0.05)',
+                        fill: false,
+                        tension: 0.4,
+                        pointRadius: 0,
+                        pointHoverRadius: 5,
+                        borderWidth: 2,
+                        borderDash: [4, 2],
+                        order: 1
+                    },
+                    {
+                        label: 'Max Capacity',
+                        data: Array(timeLabels.length).fill(maxCapacity),
+                        borderColor: 'rgba(138, 152, 168, 0.4)',
+                        borderDash: [5, 5],
+                        fill: false,
+                        pointRadius: 0,
+                        borderWidth: 1,
+                        order: 0
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: {
+                    mode: 'index',
+                    intersect: false
+                },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: '#1a222d',
+                        titleColor: '#f0f4f8',
+                        bodyColor: '#8b98a8',
+                        borderColor: '#2a3544',
+                        borderWidth: 1,
+                        padding: 12,
+                        callbacks: {
+                            label: function(ctx) {
+                                if (ctx.dataset.label === 'Max Capacity') return null;
+                                return ctx.dataset.label + ': ' + ctx.parsed.y + ' units';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { color: '#2a3544' },
+                        ticks: {
+                            maxTicksLimit: 12,
+                            callback: function(val, index) {
+                                return index % 4 === 0 ? this.getLabelForValue(val) : '';
+                            }
+                        }
+                    },
+                    y: {
+                        title: { display: true, text: 'QPS / Capacity Units', color: '#5a6878' },
+                        beginAtZero: true,
+                        max: 120,
+                        grid: { color: '#2a3544' }
+                    }
+                }
+            }
+        });
+
+        // Latency Over Time Chart
+        const latencyTimeCtx = document.getElementById('latencyTimeChart').getContext('2d');
+        
+        // Generate latency data with slight variations
+        const p50Data = timeLabels.map((_, i) => {
+            const base = 550 + (demandData[i] - 20) * 3;
+            return Math.round(base + (Math.random() - 0.5) * 40);
+        });
+        
+        const p95Data = timeLabels.map((_, i) => {
+            const base = 1600 + (demandData[i] - 20) * 15;
+            return Math.round(base + (Math.random() - 0.5) * 150);
+        });
+
+        // Add spikes at incident times (index ~18 for 09:00 and ~31 for 15:30)
+        p50Data[18] = 685; p50Data[19] = 670;
+        p95Data[18] = 2420; p95Data[19] = 2200;
+        p50Data[31] = 658; p50Data[32] = 640;
+        p95Data[31] = 2180; p95Data[32] = 2050;
+
+        const formatMs = value => value.toLocaleString() + 'ms';
+        const avgP95Latency = Math.round(p95Data.reduce((sum, value) => sum + value, 0) / p95Data.length);
+
+        new Chart(latencyTimeCtx, {
+            type: 'line',
+            data: {
+                labels: timeLabels,
+                datasets: [
+                    {
+                        label: 'p50 Latency',
+                        data: p50Data,
+                        borderColor: 'rgba(0, 212, 255, 1)',
+                        backgroundColor: 'rgba(0, 212, 255, 0.1)',
+                        fill: true,
+                        tension: 0.4,
+                        pointRadius: 0,
+                        borderWidth: 2
+                    },
+                    {
+                        label: 'p95 Latency',
+                        data: p95Data,
+                        borderColor: 'rgba(179, 136, 255, 1)',
+                        fill: false,
+                        tension: 0.4,
+                        pointRadius: 0,
+                        borderWidth: 2
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'top',
+                        labels: { usePointStyle: true, pointStyle: 'line', padding: 15 }
+                    },
+                    tooltip: {
+                        backgroundColor: '#1a222d',
+                        callbacks: {
+                            label: ctx => ctx.dataset.label + ': ' + ctx.parsed.y + 'ms'
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { color: '#2a3544' },
+                        ticks: {
+                            maxTicksLimit: 8,
+                            callback: function(val, index) {
+                                return index % 6 === 0 ? this.getLabelForValue(val) : '';
+                            }
+                        }
+                    },
+                    y: {
+                        title: { display: true, text: 'Latency (ms)', color: '#5a6878' },
+                        beginAtZero: false,
+                        grid: { color: '#2a3544' },
+                        ticks: { callback: v => v + 'ms' }
+                    }
+                }
+            }
+        });
+
+        // Throughput Over Time Chart
+        const throughputTimeCtx = document.getElementById('throughputTimeChart').getContext('2d');
+        
+        const throughputData = demandData.map((d, i) => {
+            return Math.round(d * 60 / 100 * (95 + Math.random() * 10)); // Convert to qpm with slight variation
+        });
+
+        new Chart(throughputTimeCtx, {
+            type: 'line',
+            data: {
+                labels: timeLabels,
+                datasets: [
+                    {
+                        label: 'Throughput (qpm)',
+                        data: throughputData,
+                        borderColor: 'rgba(0, 230, 118, 1)',
+                        backgroundColor: 'rgba(0, 230, 118, 0.1)',
+                        fill: true,
+                        tension: 0.4,
+                        pointRadius: 0,
+                        borderWidth: 2
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'top',
+                        labels: { usePointStyle: true, pointStyle: 'line', padding: 15 }
+                    },
+                    tooltip: {
+                        backgroundColor: '#1a222d',
+                        callbacks: {
+                            label: ctx => ctx.parsed.y + ' queries/min'
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { color: '#2a3544' },
+                        ticks: {
+                            maxTicksLimit: 8,
+                            callback: function(val, index) {
+                                return index % 6 === 0 ? this.getLabelForValue(val) : '';
+                            }
+                        }
+                    },
+                    y: {
+                        title: { display: true, text: 'Queries/min', color: '#5a6878' },
+                        beginAtZero: true,
+                        grid: { color: '#2a3544' }
+                    }
+                }
+            }
+        });
+
+        // Soak Run Filter Logic
+        const soakRunFilter = document.getElementById('soakRunFilter');
+        const durationDisplay = document.getElementById('durationDisplay');
+
+        const soakData = {
+            'S024-28Dec25': {
+                duration: '24h',
+                totalQueries: '48,240',
+                successRate: '99.4%'
+            },
+            'S019-21Dec25': {
+                duration: '24h',
+                totalQueries: '46,890',
+                successRate: '99.6%'
+            },
+            'S012-14Dec25': {
+                duration: '12h',
+                totalQueries: '22,450',
+                successRate: '99.2%'
+            },
+            'S008-07Dec25': {
+                duration: '8h',
+                totalQueries: '14,280',
+                successRate: '98.8%'
+            }
+        };
+
+        function updateSoakData() {
+            const runId = soakRunFilter.value;
+            const selectedOption = soakRunFilter.options[soakRunFilter.selectedIndex];
+            const duration = selectedOption.getAttribute('data-duration');
+            const data = soakData[runId];
+
+            if (!data) return;
+
+            durationDisplay.value = duration + ' hours';
+            document.getElementById('totalDuration').textContent = data.duration;
+            document.getElementById('totalQueries').textContent = data.totalQueries;
+            document.getElementById('successRate').textContent = data.successRate;
+            document.getElementById('avgLatency').textContent = formatMs(avgP95Latency);
+        }
+
+        soakRunFilter.addEventListener('change', updateSoakData);
+        document.getElementById('avgLatency').textContent = formatMs(avgP95Latency);
+    </script>
+</body>
+</html>
